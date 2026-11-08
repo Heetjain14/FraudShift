@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+npm-debug.log*
+
+# Local data and generated artifacts
+data/raw/**
+!data/raw/ieee_cis/.gitkeep
+data/processed/
+artifacts/
+checkpoints/
+reports/generated/
+*.pt
+*.pth
+*.ckpt
+*.parquet
+*.feather
+
+# Local configuration/secrets
+.env
+.env.*
+!.env.example
+*.log

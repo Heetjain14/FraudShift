@@ -1,0 +1,61 @@
+project:
+  name: FraudShift
+  seed: 42
+  output_dir: artifacts
+
+data:
+  raw_dir: data/raw/ieee_cis
+  processed_dir: data/processed
+  transaction_file: train_transaction.csv
+  identity_file: train_identity.csv
+  test_transaction_file: test_transaction.csv
+  test_identity_file: test_identity.csv
+  sample_submission_file: sample_submission.csv
+  label_column: isFraud
+  time_column: TransactionDT
+  transaction_id_column: TransactionID
+
+audit:
+  top_missing_features: 30
+  suspicious_feature_patterns:
+    - isfraud
+    - fraud_label
+    - target
+    - outcome
+    - chargeback
+    - investigation_result
+
+baseline:
+  csv_chunk_size: 10000
+  sample_modulus: 5
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  categorical_max_unique: 100
+  one_hot_min_frequency: 20
+  one_hot_max_categories: 256
+  max_iter: 50
+  alpha: 0.0001
+
+mlp:
+  csv_chunk_size: 10000
+  sample_modulus: 5
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  epochs: 8
+  batch_size: 2048
+  hidden_size: 64
+  learning_rate: 0.001
+
+gnn:
+  csv_chunk_size: 10000
+  train_fraction: 0.70
+  validation_fraction: 0.15
+  max_neighbors: 8
+  fanout: 2
+  batch_size: 64
+  hidden_size: 16
+  epochs: 1
+  learning_rate: 0.001
+  dropout: 0.15
+  num_threads: 4
+  device: auto
