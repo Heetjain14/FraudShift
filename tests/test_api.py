@@ -6,6 +6,7 @@ import textwrap
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
 from fraudshift.api import (
@@ -107,8 +108,49 @@ def test_api_rejects_non_csv_and_excessive_row_count(tmp_path):
     assert too_many_rows.status_code == 413
 
 
-def test_api_starts_and_scores_baseline_when_pytorch_import_is_blocked():
-    project_root = Path(__file__).resolve().parents[1]
+def build_synthetic_artifact_root(root: Path) -> Path:
+    """Tiny stand-in for the git-ignored artifacts/ tree so the test needs no real model files."""
+    import json
+
+    import numpy as np
+
+    from fraudshift.baseline import train_evaluate_baseline
+
+    frame = pd.DataFrame({
+        "TransactionID": range(1, 241), "TransactionDT": [i // 2 for i in range(240)],
+        "isFraud": [i % 2 for i in range(240)], "amount": [float(i) for i in range(240)],
+    })
+    train_evaluate_baseline(frame, root / "artifacts" / "baseline", seed=17, max_iter=20)
+    mlp = root / "artifacts" / "mlp"
+    mlp.mkdir(parents=True)
+    (mlp / "mlp_evaluation.json").write_text(json.dumps(
+        {"features": ["amount"], "decision_threshold": 0.5, "configuration": {"hidden_size": 8}}))
+    (mlp / "mlp_model.pt").write_bytes(b"placeholder")
+    gnn = root / "artifacts" / "gnn"
+    gnn.mkdir(parents=True)
+    (gnn / "gnn_evaluation.json").write_text(json.dumps(
+        {"decision_threshold": 0.5, "graph": {"node_count": 3, "edge_count": 2}}))
+    (gnn / "gnn_preprocessing.json").write_text(json.dumps({"feature_columns": ["amount"]}))
+    (gnn / "gnn_model.pt").write_bytes(b"placeholder")
+    np.save(gnn / "gnn_node_features.npy", np.zeros((3, 1), dtype=np.float32))
+    np.save(gnn / "gnn_neighbor_indices.npy", np.zeros(2, dtype=np.uint32))
+    return root
+
+
+def test_api_starts_and_scores_baseline_when_pytorch_import_is_blocked(tmp_path):
+    """Runs against synthetic artifacts, so it works on a fresh clone."""
+    _run_blocked_torch_check(build_synthetic_artifact_root(tmp_path))
+
+
+@pytest.mark.skipif(
+    not (Path(__file__).resolve().parents[1] / "artifacts" / "gnn" / "gnn_node_features.npy").is_file(),
+    reason="real v0.1 artifacts are git-ignored and absent from this checkout",
+)
+def test_api_pytorch_blocked_check_with_real_v01_artifacts():
+    _run_blocked_torch_check(Path(__file__).resolve().parents[1])
+
+
+def _run_blocked_torch_check(project_root: Path) -> None:
     script = textwrap.dedent(
         """
         import builtins
@@ -156,14 +198,14 @@ def test_api_starts_and_scores_baseline_when_pytorch_import_is_blocked():
         """
     )
     environment = os.environ.copy()
-    source_path = str(project_root / "src")
+    source_path = str(Path(__file__).resolve().parents[1] / "src")
     environment["PYTHONPATH"] = os.pathsep.join(
         part for part in (source_path, environment.get("PYTHONPATH", "")) if part
     )
 
     result = subprocess.run(
         [sys.executable, "-c", script, str(project_root)],
-        cwd=project_root,
+        cwd=Path(__file__).resolve().parents[1],
         env=environment,
         capture_output=True,
         text=True,

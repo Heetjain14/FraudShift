@@ -1,0 +1,72 @@
+{
+  "created_utc": "2026-11-08T22:10:31+00:00",
+  "files": {
+    "artifacts/analysis/common_holdout_comparison.json": {
+      "bytes": 9165,
+      "sha256": "905119be4d821e48ea54334349413249f36d85d9b6a7284799f443b4f02d776e"
+    },
+    "artifacts/analysis/posthoc_evaluation.json": {
+      "bytes": 34443,
+      "sha256": "8443bcc09ba51bb4a4cb9af7b199c03a436a803558185c3a4afa85dc09c672be"
+    },
+    "artifacts/baseline/baseline_evaluation.json": {
+      "bytes": 11516,
+      "sha256": "4a8119ec9a0d24c83751d14aab5814129d8440b68d7a0356ae2f1dc5c1f0f907"
+    },
+    "artifacts/baseline/baseline_model.joblib": {
+      "bytes": 227403,
+      "sha256": "c68e524e4d264e9518c5ba214084541608ef68432c6d3ff6d6b82b85f544693a"
+    },
+    "artifacts/gnn/gnn_card1_keys.npy": {
+      "bytes": 4724448,
+      "sha256": "29b4a01bcee6c1a208c96bd3d62bcf33bda0f4206d1ee785ca848abe682983e0"
+    },
+    "artifacts/gnn/gnn_config.json": {
+      "bytes": 276,
+      "sha256": "58b001d867d67fc224459a0ce997a2b87dc8157b74d5cdcd95b0c7ee6eb94f24"
+    },
+    "artifacts/gnn/gnn_evaluation.json": {
+      "bytes": 11867,
+      "sha256": "47826df1358c27b7f9ba610b000ee6499d0b2c267dc5f72183e0162727b4ba3b"
+    },
+    "artifacts/gnn/gnn_model.pt": {
+      "bytes": 53225,
+      "sha256": "20c1ede1d1d46a4c07ebbca72be052765baeaaa11e126709fb4fcc70f42e7fa1"
+    },
+    "artifacts/gnn/gnn_neighbor_indices.npy": {
+      "bytes": 17594552,
+      "sha256": "d1cb0abe133a5b3042d46f4f3f78b2464e252383d9352e571dd6bfe976e28332"
+    },
+    "artifacts/gnn/gnn_neighbor_indptr.npy": {
+      "bytes": 4724456,
+      "sha256": "397ec655f79cf4d51cddd8a49bb41706d05f459426251fc3f37442a27114cf71"
+    },
+    "artifacts/gnn/gnn_node_features.npy": {
+      "bytes": 892896608,
+      "sha256": "d3f168e7adbd4a329898a807777215bd5fdb041d7d6ba75061e39fe2e4ef5e4c"
+    },
+    "artifacts/gnn/gnn_preprocessing.json": {
+      "bytes": 28086,
+      "sha256": "da390a53a872e4d93c604a4db66b33afa0c003148cc3873b8fc836b62d271dbd"
+    },
+    "artifacts/gnn/gnn_times.npy": {
+      "bytes": 4724448,
+      "sha256": "618689017f59c72e2464e65b0de68e72bf5678b074a1ea32c8c911a545993aa3"
+    },
+    "artifacts/mlp/mlp_evaluation.json": {
+      "bytes": 6102,
+      "sha256": "ed1a5a6082d1c5a40aff42e06d301080b07172b9da2f9f0319b54697d45b88ac"
+    },
+    "artifacts/mlp/mlp_model.pt": {
+      "bytes": 124397,
+      "sha256": "2d0614ff6f37fc489e8f6dac3017d06de96beb22129625738b1382ba90fe07b8"
+    },
+    "configs/default.yaml": {
+      "bytes": 1232,
+      "sha256": "b15749b5b1f33dfa0e977d012f2dbcb05f9f9443374c03e47b91e20316942ae1"
+    }
+  },
+  "label": "v0.1 baseline artifacts",
+  "note": "Hashes identify file content only; they do not certify that the content is correct.",
+  "schema_version": 1
+}

@@ -1,0 +1,155 @@
+{
+  "artifacts": [
+    {
+      "bytes": 11867,
+      "path": "artifacts/gnn/gnn_evaluation.json",
+      "sha256": "47826df1358c27b7f9ba610b000ee6499d0b2c267dc5f72183e0162727b4ba3b"
+    },
+    {
+      "bytes": 53225,
+      "path": "artifacts/gnn/gnn_model.pt",
+      "sha256": "20c1ede1d1d46a4c07ebbca72be052765baeaaa11e126709fb4fcc70f42e7fa1"
+    }
+  ],
+  "comparable_under_fair_protocol": false,
+  "config": {
+    "aggregation": "mean GraphSAGE",
+    "batch_size": 64,
+    "epoch_losses": [
+      0.9450797100638566
+    ],
+    "epochs": 1,
+    "fanout": 2,
+    "graph": {
+      "cross_period_edges": "validation/holdout nodes can receive messages from prior-period nodes only; no future-to-past edges",
+      "edge_count": 4398606,
+      "edge_direction": "strictly earlier TransactionDT to current node",
+      "labels_in_graph": false,
+      "max_incoming_neighbors": 8,
+      "node_count": 590540,
+      "relation": "equal non-missing card1 values",
+      "same_timestamp_edges": false,
+      "self_loops": false
+    },
+    "hidden_size": 16,
+    "layers": 2,
+    "loss": "positive-weighted BCEWithLogitsLoss"
+  },
+  "created_utc": "2026-11-08T22:10:32+00:00",
+  "dataset": {
+    "eligible_rows": 590540,
+    "name": "IEEE-CIS train_transaction.csv"
+  },
+  "features": {
+    "columns_sha256": "3a8bbe720ab5e6f762a769c75f4db00a8d20790d8bfbcd35195fe48648f07bce",
+    "count": 378,
+    "includes_TransactionDT": true
+  },
+  "kind": "legacy_import",
+  "label": "original v0.1 experiment",
+  "limitations": [
+    "Single epoch, hidden size 16, batch 64, fanout 2, CPU only; initial baseline, not tuned.",
+    "Trained on all eligible rows (different from SGD/MLP regime).",
+    "Reported total runtime covers graph build, training and evaluation."
+  ],
+  "metrics": {
+    "holdout": {
+      "alert_budgets": {
+        "top_0.1%": {
+          "alerts": 89,
+          "precision": 0.08340573414422242,
+          "recall": 0.002421895705982315,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        },
+        "top_1.0%": {
+          "alerts": 881,
+          "precision": 0.08340573414422242,
+          "recall": 0.023974046258094604,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        },
+        "top_5.0%": {
+          "alerts": 4405,
+          "precision": 0.26855845629965946,
+          "recall": 0.3859706362153344,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        }
+      },
+      "average_precision": 0.17132949972253686,
+      "brier_score": 0.17940127917716445,
+      "f1": 0.3173089315633458,
+      "precision": 0.26224968044311886,
+      "recall": 0.40163132137030993,
+      "roc_auc": 0.8298890480417773
+    },
+    "validation": {
+      "alert_budgets": {
+        "top_0.1%": {
+          "alerts": 89,
+          "precision": 0.9891304347826086,
+          "recall": 0.029246713852376136,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        },
+        "top_1.0%": {
+          "alerts": 881,
+          "precision": 0.695800227014756,
+          "recall": 0.20365448504983388,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        },
+        "top_5.0%": {
+          "alerts": 4401,
+          "precision": 0.2953874119518291,
+          "recall": 0.4318936877076412,
+          "tie_handling": "expected positives for fractional selection within tied scores"
+        }
+      },
+      "average_precision": 0.35729137655588117,
+      "brier_score": 0.13878366020889293,
+      "f1": 0.3840646227281072,
+      "precision": 0.42921624948707426,
+      "recall": 0.3475083056478405,
+      "roc_auc": 0.8376269659116584
+    }
+  },
+  "model": "graphsage",
+  "notes": "",
+  "provenance": "Imported unchanged from artifacts/gnn/gnn_evaluation.json.",
+  "resources": {
+    "device": "cpu",
+    "peak_gpu_mb": null,
+    "peak_rss_mb": null,
+    "total_run_seconds_reported_by_run": 84.64,
+    "wall_seconds": null
+  },
+  "run_id": "legacy-v0-1-graphsage",
+  "schema_version": 1,
+  "seed": 42,
+  "split": {
+    "fraud_rows": {
+      "test": 3065,
+      "train": 14588,
+      "validation": 3010
+    },
+    "holdout_rows": 88081,
+    "split_id": null,
+    "time_range": {
+      "test": [
+        13179648,
+        15811131
+      ],
+      "train": [
+        86400,
+        10452942
+      ],
+      "validation": [
+        10452989,
+        13179647
+      ]
+    },
+    "train_rows": 414446,
+    "validation_rows": 88013
+  },
+  "threshold": {
+    "selected_on": "validation F1 (full-data validation period)",
+    "value": 0.8437329530715942
+  }
+}

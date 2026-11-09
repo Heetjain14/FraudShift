@@ -1,0 +1,136 @@
+{
+  "artifacts": [
+    {
+      "bytes": 9165,
+      "path": "artifacts/analysis/common_holdout_comparison.json",
+      "sha256": "905119be4d821e48ea54334349413249f36d85d9b6a7284799f443b4f02d776e"
+    }
+  ],
+  "comparable_under_fair_protocol": false,
+  "config": {},
+  "created_utc": "2026-11-08T22:10:32+00:00",
+  "dataset": {
+    "name": "Labelled IEEE-CIS train_transaction.csv only; competition test files were not used."
+  },
+  "features": {},
+  "kind": "legacy_import",
+  "label": "original common-holdout rescoring",
+  "limitations": [
+    "SGD and MLP were trained on deterministic samples while GraphSAGE used the full eligible labelled training dataset; their training regimes differ.",
+    "Validation-selected saved thresholds were reused. SGD and MLP thresholds came from their sampled validation period; GraphSAGE threshold came from its full-data validation period.",
+    "This comparison does not establish that GNNs are superior. It is a single post-hoc holdout evaluation, not a controlled matched-training experiment."
+  ],
+  "metrics": {
+    "holdout_by_model": {
+      "GraphSAGE": {
+        "alert_budgets": {
+          "top_0.1%": {
+            "alerts": 89,
+            "precision": 0.08340573414422242,
+            "recall": 0.002421895705982315,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_1.0%": {
+            "alerts": 881,
+            "precision": 0.08340573414422242,
+            "recall": 0.023974046258094604,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_5.0%": {
+            "alerts": 4405,
+            "precision": 0.26855845629965946,
+            "recall": 0.3859706362153344,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          }
+        },
+        "average_precision": 0.17132951351429068,
+        "brier_score": 0.17940128079864412,
+        "f1": 0.3173089315633458,
+        "precision": 0.26224968044311886,
+        "recall": 0.40163132137030993,
+        "roc_auc": 0.829889051879458
+      },
+      "MLP": {
+        "alert_budgets": {
+          "top_0.1%": {
+            "alerts": 89,
+            "precision": 0.1513353115727003,
+            "recall": 0.004394402195748883,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_1.0%": {
+            "alerts": 881,
+            "precision": 0.13056530917500292,
+            "recall": 0.0375295391135979,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_5.0%": {
+            "alerts": 4405,
+            "precision": 0.2758229284903519,
+            "recall": 0.3964110929853181,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          }
+        },
+        "average_precision": 0.17843451581900333,
+        "brier_score": 0.16448939872338084,
+        "f1": 0.33083370092633435,
+        "precision": 0.3011241970021413,
+        "recall": 0.367047308319739,
+        "roc_auc": 0.8302600980512104
+      },
+      "SGD": {
+        "alert_budgets": {
+          "top_0.1%": {
+            "alerts": 89,
+            "precision": 0.03761061946902655,
+            "recall": 0.0010921191297694496,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_1.0%": {
+            "alerts": 881,
+            "precision": 0.03761061946902655,
+            "recall": 0.010810752284571743,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          },
+          "top_5.0%": {
+            "alerts": 4405,
+            "precision": 0.24358683314415436,
+            "recall": 0.3500815660685155,
+            "tie_handling": "expected positives for fractional selection within tied scores"
+          }
+        },
+        "average_precision": 0.15462468285466216,
+        "brier_score": 0.21223197869288848,
+        "f1": 0.2818934408830397,
+        "precision": 0.20890357086676106,
+        "recall": 0.433278955954323,
+        "roc_auc": 0.8011671135773925
+      }
+    }
+  },
+  "model": "sgd+mlp+graphsage (post-hoc)",
+  "notes": "",
+  "provenance": "Imported unchanged from artifacts/analysis/common_holdout_comparison.json. The script that generated this report is not part of the repository.",
+  "resources": {},
+  "run_id": "legacy-v0-1-common-holdout-comparison",
+  "schema_version": 1,
+  "seed": null,
+  "split": {
+    "fraud_rows": {
+      "holdout": 3065
+    },
+    "holdout_rows": 88081,
+    "split_id": null,
+    "time_range": {
+      "holdout": [
+        13179648,
+        15811131
+      ]
+    }
+  },
+  "threshold": {
+    "GraphSAGE": 0.8437329530715942,
+    "MLP": 0.9164064526557922,
+    "SGD": 0.9977069396081304
+  }
+}

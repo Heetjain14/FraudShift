@@ -141,3 +141,10 @@ streamlit run app.py
 ```
 
 The dashboard displays saved chronological-holdout metrics and, when present, post-hoc calibration, alert-budget, and temporal-slice diagnostics. Choose the classical, MLP, or GraphSAGE model, then upload a CSV with its input columns; the scored investigation queue can be downloaded. GraphSAGE scoring uses the saved causal graph context and rejects timestamps at or before its saved training-data horizon. Scores are review signals, not decisions. Do not upload sensitive payment data to an unapproved environment.
+
+## Experiment foundation (Phase 1a)
+
+Original v0.1 results are preserved and registered, not re-run. See `PROJECT_STATUS.md`,
+`docs/baseline/BASELINE_REPORT_v0.1.md` and `python -m fraudshift.experiments --help`.
+Verify local artifacts against the baseline manifest with
+`python -m fraudshift.experiments manifest-verify`.

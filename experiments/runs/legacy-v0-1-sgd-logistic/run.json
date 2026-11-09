@@ -1,0 +1,97 @@
+{
+  "artifacts": [
+    {
+      "bytes": 11516,
+      "path": "artifacts/baseline/baseline_evaluation.json",
+      "sha256": "4a8119ec9a0d24c83751d14aab5814129d8440b68d7a0356ae2f1dc5c1f0f907"
+    },
+    {
+      "bytes": 227403,
+      "path": "artifacts/baseline/baseline_model.joblib",
+      "sha256": "c68e524e4d264e9518c5ba214084541608ef68432c6d3ff6d6b82b85f544693a"
+    }
+  ],
+  "comparable_under_fair_protocol": false,
+  "config": {
+    "alpha": 0.0001,
+    "categorical_max_unique": 100,
+    "class_weight": "balanced",
+    "max_iter": 50,
+    "one_hot_max_categories": 256,
+    "one_hot_min_frequency": 20,
+    "train_fraction": 0.7,
+    "validation_fraction": 0.15
+  },
+  "created_utc": "2026-11-08T22:10:32+00:00",
+  "dataset": {
+    "name": "IEEE-CIS train_transaction.csv",
+    "sample": {
+      "csv_chunk_size": 10000,
+      "method": "pandas stable hash of TransactionID modulo N equals zero",
+      "modulus": 5,
+      "selected_rows": 117725
+    }
+  },
+  "features": {
+    "columns_sha256": "67130c62c678cc50269060639fbf1956af5d0f1677a7e93f3deb0da9c4ca9485",
+    "count": 392,
+    "includes_TransactionDT": true
+  },
+  "kind": "legacy_import",
+  "label": "original v0.1 experiment",
+  "limitations": [
+    "Trained on a deterministic 1-in-5 TransactionID-hash sample; split boundaries were computed on the sampled rows, so they differ from the full-data split.",
+    "Resource usage was not recorded by the original run."
+  ],
+  "metrics": {
+    "holdout": {
+      "average_precision": 0.16371317852865977,
+      "f1": 0.29207664422578977,
+      "precision": 0.21477532368621477,
+      "recall": 0.4563106796116505,
+      "roc_auc": 0.8146195628929472
+    },
+    "validation": {
+      "average_precision": 0.2738241803265562,
+      "f1": 0.351729212656365,
+      "precision": 0.3178191489361702,
+      "recall": 0.39373970345963755,
+      "roc_auc": 0.8034428405243349
+    }
+  },
+  "model": "sgd_logistic",
+  "notes": "",
+  "provenance": "Imported unchanged from artifacts/baseline/baseline_evaluation.json (sha256 in artifacts).",
+  "resources": {
+    "peak_gpu_mb": null,
+    "peak_rss_mb": null,
+    "wall_seconds": null
+  },
+  "run_id": "legacy-v0-1-sgd-logistic",
+  "schema_version": 1,
+  "seed": 42,
+  "split": {
+    "holdout_rows": 17643,
+    "split_id": null,
+    "time_range": {
+      "test": [
+        13142288.0,
+        15811007.0
+      ],
+      "train": [
+        86506.0,
+        10438447.0
+      ],
+      "validation": [
+        10438505.0,
+        13142117.0
+      ]
+    },
+    "train_rows": 82468,
+    "validation_rows": 17614
+  },
+  "threshold": {
+    "selected_on": "validation F1 (sampled validation period)",
+    "value": 0.9977069396081304
+  }
+}
