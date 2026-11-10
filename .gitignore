@@ -30,6 +30,9 @@ reports/generated/
 /experiments/runs/*/model.joblib
 /experiments/runs/*/predictions.csv
 /experiments/runs/*/alignment.json
+/experiments/runs/*/state.json
+/experiments/runs/*/execution.json
+/experiments/runs/*/completion.json
 
 # Local configuration/secrets
 .env

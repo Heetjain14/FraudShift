@@ -1,12 +1,13 @@
 # FraudShift - Project Status
 
-Updated: 2026-11-10 (Asia/Calcutta). Phase 1b synthetic runner verified.
+Updated: 2026-11-11 (Asia/Calcutta). Disk adapter review and synthetic validation complete.
 
 ## Current phase
 
 Phase 0 and Phase 1a remain complete. Phase 1b comparison runner implementation
 and synthetic-only testing are complete for the bounded numeric profile below.
-Real-data execution and scaling are not approved or implemented in this entrypoint.
+The frozen-plan disk adapter is implemented and synthetically validated. Real-data
+training remains unapproved and disabled; the strict RAM launch gate currently fails.
 No original model was retrained, no dependencies were installed, and no raw data
 or original model artifacts were modified.
 
@@ -351,3 +352,118 @@ and `experiments/runs/<comparison-id>-<seed>-<model>/`.
 - Adapter changes, synthetic verification and launch-readiness review must precede
   any real-data execution. No real-data training, new dependencies, PyTorch changes,
   original-artifact writes or active-model replacement are authorized by this plan.
+
+
+## Frozen-plan disk adapter (2026-11-10; implementation approved, training NOT approved)
+
+Implemented `disk_adapter.py`, `disk_worker.py`, and `adapter_validation.py` under
+`src/fraudshift/experiments/`, with `tests/test_disk_adapter.py`,
+`docs/DISK_ADAPTER.md` and `docs/EXECUTION_READINESS.md`. Updated `.gitignore` only
+for new worker payload/state files; registry records remain visible. No existing
+model implementation, frozen policy/manifest, raw CSV, baseline artifact, legacy
+record or dependency was modified.
+
+- Real preparation pins the exact committed frozen manifest SHA-256, verifies all
+  ID/member/feature hashes and the source fingerprint. The strict 4 GiB RAM/5 GiB
+  disk/PyTorch-import gates cannot be bypassed with synthetic test probes.
+- CSV data are ingested in <=10,000-row chunks into float32 memory maps through
+  explicit ID-to-row mappings. Every pass checks complete raw IDs and timestamps;
+  feature columns follow the frozen order. Only selected training labels are parsed
+  numerically or persisted; outer labels are not available to worker fitting.
+- Per-column medians/means/scales fit only selected training IDs; transformation
+  uses bounded column blocks. Graph construction uses nonmissing keys and strictly
+  earlier timestamps with tied-time groups committed together. The sealed bundle
+  validates every edge, ID split digest, array shape/type and artifact hash.
+- Separate sequential subprocesses perform fixed 50-pass SGD or two-epoch neural
+  training and batched scoring. The same read-only IDs/features/preprocessing apply
+  to all four models; GraphSAGE no-neighbour has empty CSR arrays. Checkpoints are
+  reloaded and predictions compared; persisted scores are ID/time/split/alert checked.
+- Worker execution currently refuses real-data bundles; no real training activation
+  flag exists. All adapter executions in this task used generated synthetic data.
+- Failed/interrupted preparation or workers preserve their directories/logs and
+  cannot be accepted as complete. Hard-kill, soft interruption, resource abort,
+  output collision, corruption and new-ID restart recovery are tested. Transient
+  Windows state-file rename locks have a six-attempt bounded retry; persistent
+  errors still fail closed. No training is silently retried.
+
+Actual validation:
+
+- Final complete suite: **93 passed, 0 failed/errors/skipped in 75.53 seconds**.
+  Includes all 65 previous cases and 28 new adapter cases. The two existing API
+  warnings remain (Starlette/HTTPX deprecation and tiny SGD fixture convergence).
+- Full synthetic CLI completed **8 isolated workers** (four models x seeds 13/29):
+  320 input rows, **51 train / 48 validation / 48 holdout**, 147 selected graph nodes,
+  **338 causal edges**, no-neighbour edge count 0.
+- Successful bundle: `20261110T165857Z-adapter-synthetic-031f` under
+  `experiments/comparisons/`. Wall time **41.62 seconds**; worker peak RSS
+  **350.7-356.4 MiB**, zero training VRAM. All checkpoint reloads/alignment passed.
+- An earlier standalone attempt, `20261110T165809Z-adapter-synthetic-d11e`, failed
+  on a Windows/OneDrive state-file lock. It remains FAILED with its log, and no run
+  from it was published. The successful retry used a fresh ID after the bounded
+  status-rename fix; no partial optimizer/cache was resumed or overwritten.
+- Registry now has **20 records** (four legacy, 16 synthetic); **143 referenced
+  artifact hashes verified**, including all new worker completion/prediction files.
+- Original **16/16 baseline hashes match**, all **21 protected files** match their
+  pre-integration hashes (15 artifacts, five raw CSVs and raw .gitkeep), four legacy
+  records remain byte-identical, and all frozen ID/member/feature hashes match.
+- Existing untracked `.vscode/settings.json` and `demo_transactions.csv` are unchanged.
+- Frozen manifest SHA-256 remains
+  `4abb4f46655218dbb4764bc5baf2eef7adc759001d3258ad85d5e101e559741f`.
+
+Execution readiness is **NOT READY FOR REAL-DATA LAUNCH**:
+
+- Fresh PyTorch import passes (2.14.1+cpu), free disk approximately 230.24 GiB.
+- Available RAM measured **1.37 GiB**, below the unchanged **4 GiB** launch gate.
+- Real training is unapproved and disabled. Future activation must be separately
+  reviewed, with actual launch preflight and independent reporting; do not remove
+  the synthetic guard alone. Real-width/scale memory and runtime remain estimates.
+- No IEEE-CIS feature cache or model training was executed. No original artifacts
+  were overwritten and no environment changes were made.
+- Evidence: `reports/generated/disk_adapter_readiness.json`,
+  `_phase1a_safety_20261109T073201Z/disk_adapter_final_pytest.xml`, and the preserved
+  synthetic comparison/run directories. Code changes remain uncommitted for review.
+- Stop here; await approval before any real-data training.
+
+
+## Adapter code review and commit (2026-11-11)
+
+Reviewed all adapter/worker code, documentation, memory/disk lifetimes, ID/time
+alignment, chronological graph checks and failure recovery. No IEEE-CIS preparation
+or training was run. Frozen policies and all existing artifacts remain unchanged.
+
+Fixed before committing:
+- Explicit memory-map and CSV-reader closure on success/errors, including retained
+  tracebacks; release raw/normalized maps before graph work.
+- Chunked prediction validation rather than whole-table DataFrame/set copies.
+- New v2 caches seal exact frozen membership bytes and validate every selected
+  ID/time/split tuple; re-sealed semantic mapping mistakes fail verification.
+- VERIFYING state precedes COMPLETE, so failed post-write checks cannot publish
+  successful model completion. Historical v1 bundles/records are not modified.
+- Avoid a temporary deque allocation on each repeated graph key.
+
+Actual results:
+- **99 tests passed**, no failures/errors/skips, **79.30 seconds**, two existing API
+  warnings. Includes 34 adapter tests and all 65 previous cases.
+- Bounded 377-column synthetic ingestion/transform fixture passed. Memory maps close
+  before graph work and on interruption; duplicate IDs across prediction chunks,
+  semantic timestamp/ID corruption and failed completion publication are tested.
+- Frozen manifest SHA-256, all frozen ID/member/feature hashes and original **16/16
+  baseline hashes match**. All **21 protected files**, four legacy records and
+  pre-existing untracked files match their snapshots.
+- Registry remains **20 records**, **143 referenced artifact hashes verified**;
+  historical v1 cache/prediction readers remain compatible.
+- Current preflight: **2.31 GiB available RAM**, **230.69 GiB free disk**;
+  PyTorch import status: **True**. The RAM minimum remains 4 GiB.
+- Scale estimates: about 0.8 GiB retained cache storage per late-failed/completed
+  attempt, plus worker predictions; about 20 GiB repeated integrity reads for an
+  eight-worker trial before extra audits. These are estimates, not real-data runs.
+- Whole-scale RSS/runtime, boundary-only resource checks, OneDrive locks and anonymous
+  feature timing remain limitations. No automatic deletion or optimizer resume.
+- Reviewed implementation/tests/docs and the eight previously verified synthetic
+  run records are included in the adapter commit. Frozen plan documents/manifest,
+  raw data, models, baseline artifacts and legacy run records are excluded.
+- Evidence: reports/generated/adapter_review_20261111.json and
+  _phase1a_safety_20261109T073201Z/adapter_review_20261111_pytest.xml.
+
+Launch remains NOT READY: real-data training is disabled and unapproved; repeat
+strict resource/import checks in any future launch context. Stop after this review.

@@ -1,0 +1,144 @@
+{
+  "artifacts": [
+    {
+      "bytes": 509,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/completion.json",
+      "sha256": "e00f578d5d06238176321d62e8de341880010a669343d68a509a40262eb85b01"
+    },
+    {
+      "bytes": 918,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/execution.json",
+      "sha256": "d071b79dbf09824f630ead8843852ded4c33e755ca5a8e210aa71f1839355d6e"
+    },
+    {
+      "bytes": 1175,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/model.joblib",
+      "sha256": "bcd4425ed7223e954e7b73d2a66eec071f03ce40e6dc9cb34bd26c9d6d5bdf7d"
+    },
+    {
+      "bytes": 5949,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/predictions.csv",
+      "sha256": "586d03af6690122d301d86249c9771c6768273c1c2e5651caa917a5d3567777b"
+    },
+    {
+      "bytes": 114,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/state.json",
+      "sha256": "c08819e79a73773966d7b763a26dffd4ff324d9e2ea771949861988ab9d770cf"
+    },
+    {
+      "bytes": 0,
+      "path": "experiments/runs/20261110T165857Z-adapter-synthetic-031f-29-sgd/worker.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "comparable_under_fair_protocol": true,
+  "config": {
+    "class_weights": {
+      "0": 0.8793103448275862,
+      "1": 1.1590909090909092
+    },
+    "feature_protocol_id": "6261767f4ef2705c0ad061f78541478714cdf022877f0b618813ddf3b6302b23",
+    "graph_edges": 0,
+    "graph_protocol": "strict-earlier-selected-history-v1",
+    "model": "sgd",
+    "passes_completed": 50,
+    "peak_rss_mb": 350.7,
+    "pid": 18776,
+    "policy": {
+      "alpha": 0.0001,
+      "batch_size": 64,
+      "device": "cpu",
+      "dropout": 0.15,
+      "epochs": 2,
+      "fanout": 2,
+      "hidden_size": 16,
+      "learning_rate": 0.001,
+      "max_neighbors": 4,
+      "seeds": [
+        13,
+        29
+      ],
+      "sgd_passes": 50,
+      "threads": 1,
+      "threshold": 0.5,
+      "weight_decay": 0.01
+    },
+    "seed": 29,
+    "split_id": "5d0397ca0f797875",
+    "synthetic": true,
+    "torch": "2.14.1+cpu",
+    "training_ids_sha256": "63c48b144e57d36bcf784bc9529349ee8389402736f0725d13b8ffbf9cf7e6fd",
+    "training_vram_mb": 0,
+    "wall_seconds": 3.469
+  },
+  "created_utc": "2026-11-10T16:59:38+00:00",
+  "dataset": {
+    "bundle": "experiments\\comparisons\\20261110T165857Z-adapter-synthetic-031f",
+    "bundle_sha256": "e4fdc3bcefe6ed3e1d9e31dbbd44d6ee1b725c3ba528f92d5c3bee0349989e9c",
+    "synthetic": true
+  },
+  "features": {
+    "columns": [
+      "TransactionAmt",
+      "signal",
+      "TransactionDT"
+    ],
+    "feature_protocol_id": "6261767f4ef2705c0ad061f78541478714cdf022877f0b618813ddf3b6302b23"
+  },
+  "kind": "experiment",
+  "label": "SYNTHETIC disk-worker validation",
+  "limitations": [
+    "Synthetic software verification only; no performance evaluation",
+    "Real-data worker is disabled pending explicit training approval"
+  ],
+  "metrics": {},
+  "model": "sgd",
+  "notes": "",
+  "provenance": "Synthetic stream/cache/interruption software verification; no real-data training",
+  "resources": {
+    "peak_rss_mb": 350.7,
+    "training_vram_mb": 0,
+    "wall_seconds": 3.469
+  },
+  "run_id": "20261110T165857Z-adapter-synthetic-031f-29-sgd",
+  "schema_version": 1,
+  "seed": 29,
+  "split": {
+    "fraud_rows": null,
+    "id_sha256": {
+      "holdout": "3d231dfb8267f777ed435d796e49de1d5dab11ee3bd60b680b2156f0d5c90846",
+      "train": "63c48b144e57d36bcf784bc9529349ee8389402736f0725d13b8ffbf9cf7e6fd",
+      "validation": "05db54b9a4ad3fbf682647dacc1d99206f21fc82c8b8525172fca4fa4f8ce2d9"
+    },
+    "protocol": "chronological-distinct-timestamps-v1",
+    "rows": {
+      "holdout": 48,
+      "train": 51,
+      "validation": 48
+    },
+    "split_id": "5d0397ca0f797875",
+    "time_range": {
+      "holdout": [
+        136.0,
+        159.0
+      ],
+      "train": [
+        1.0,
+        111.0
+      ],
+      "validation": [
+        112.0,
+        135.0
+      ]
+    },
+    "train_end_time": 111.0,
+    "train_fraction": 0.7,
+    "train_subset_modulus": 5,
+    "validation_end_time": 135.0,
+    "validation_fraction": 0.15
+  },
+  "threshold": {
+    "selection": "predeclared, no evaluation-label tuning",
+    "value": 0.5
+  }
+}
