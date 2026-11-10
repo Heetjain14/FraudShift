@@ -1,6 +1,6 @@
 # FraudShift - Project Status
 
-Updated: 2026-11-11 (Asia/Calcutta). Disk adapter review and synthetic validation complete.
+Updated: 2026-11-11 (Asia/Calcutta). Resource optimisation and preparation-only benchmark verified.
 
 ## Current phase
 
@@ -467,3 +467,60 @@ Actual results:
 
 Launch remains NOT READY: real-data training is disabled and unapproved; repeat
 strict resource/import checks in any future launch context. Stop after this review.
+
+
+## Resource optimisation and preparation-only benchmark (2026-11-11)
+
+Continued from a8b975b. Implemented compact v3 cache storage and verified reference
+reuse without altering frozen data/model policies. No IEEE-CIS preparation, real
+experiment execution or model-training benchmark was run. No dependencies changed.
+
+Files: modified disk_adapter.py and its synthetic tests; created cache_reuse.py,
+preparation_benchmark.py, tests/test_cache_resources.py, RESOURCE_OPTIMISATION.md and
+two separately preserved benchmark-result JSON files. Updated adapter/readiness
+documentation and this status file. No worker activation or policy changes.
+
+- The former two dense maps account for about 744 MiB at the frozen dimensions.
+  Compact preparation now fits statistics first, transforms only new scratch in
+  place, and promotes its closed file without overwriting a target. An estimated
+  372 MiB dense file is saved per unique cache; real-size retained cache falls from
+  roughly 0.8 GiB to roughly 0.4 GiB plus model predictions (estimate only).
+- Reuse reserves a new small reference to a canonical READY cache, not a duplicate
+  feature/graph payload. Exact plan, source dataset fingerprint, frozen ID/schema
+  files, complete SHA-256 cache inventory and semantics are checked. Every use
+  rehashes retained bytes, including same-size/same-timestamp tampering tests.
+- Duplicate membership/column-list reads within one verification pass are removed
+  by using that pass's already-verified inventory hashes. No metadata-only positive
+  trust cache, OS-policy changes, historical cleanup or reference garbage collector.
+- Partial in-place normalization is never READY; recovery remains full restart under
+  a new ID. Historical v1/v2/v3 caches and registry artifacts remain readable/unchanged.
+
+Controlled final benchmark: 20261110T201257Z-prepbench-synthetic-24cf (UTC ID).
+Generated 5,000 rows x 377 columns, selected 694 train + 750 validation + 750 holdout.
+Separate processes; **zero models trained/scored by the benchmark**.
+- Retained layout: 3.459387 s prepare, 97.9 MiB peak RSS, 6.802 MiB peak/final logical bytes.
+- Compact in-place: 3.527888 s prepare, 97.8 MiB peak RSS, 3.647 MiB peak/final logical bytes.
+- Verified reuse: 2.000913 s creation, 76.8 MiB peak RSS, 508 logical bytes per new reference.
+- Features match bit-for-bit across all modes and the earlier preserved benchmark
+  20261110T200717Z-prepbench-synthetic-8521. About 46% peak/retained storage reduction
+  measured; no material small-fixture retained-vs-compact RSS change is claimed.
+- Fresh verification hashes 7,132,223 bytes retained vs 3,823,428 compact; reuse
+  verification hashes 3,830,210 bytes including its control receipts.
+- Logical bytes are file lengths, not allocated clusters; shared input is excluded
+  per cache and reported separately. Preparation RSS excludes the torch-probe child.
+  Single ordered trials include startup/cache effects; no real throughput claim.
+
+Verification: **108 tests passed**, no failures/errors/skips, **115.28 seconds**,
+two existing API warnings. Includes all 99 prior cases and nine new resource/cache
+cases; the full suite includes its existing synthetic model smoke fits. Original
+**16/16 baseline hashes**, all **21 protected files**, frozen manifest/ID/feature
+hashes, four legacy records and all **143 artifacts in the unchanged 20-record
+registry** verify. Existing untracked files remain unchanged.
+
+Latest strict real preflight: 3.03 GiB available RAM (minimum remains 4 GiB),
+224.08 GiB free disk (minimum remains 5 GiB), PyTorch import succeeds on 2.14.1+cpu.
+Launch is still NOT READY: real training is unapproved/disabled, full-scale memory
+and runtime unmeasured, resource checks boundary-based, canonical-cache lifecycle
+and any real launch integration require review. Commit includes only verified
+implementation/tests/docs/benchmark evidence; no original artifacts or frozen
+policy documents. Stop after reporting this milestone.

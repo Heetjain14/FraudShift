@@ -133,3 +133,23 @@ Retained caches cost roughly 0.8 GiB each at the planned dimensions, plus model
 outputs. Partial attempts and status temporary files are preserved for diagnosis;
 no automatic deletion is performed. Full inventory verification repeats substantial
 bounded disk I/O. See EXECUTION_READINESS.md for scale estimates and launch blockers.
+
+
+## Compact v3 preparation and reuse (2026-11-11)
+
+New caches default to one-map in-place normalization of a newly reserved attempt's
+own scratch; statistics are fitted before mutation. The closed normalized map is
+promoted to features.npy with no overwrite. Original CSVs and old caches are never
+mutated. Set retain_raw=True only to retain raw scratch in a new diagnostic cache.
+The source fingerprint, original scratch digest, normalized payload and all retained
+files remain recorded/verified; no retained payload is exempted from full hashing.
+
+`cache_reuse.reuse_prepared_dataset` creates a reference-only attempt after exact
+plan/source/cache verification. `verify_reference` rehashes the full source cache
+on every use; it does not trust mtimes or chain references. The reference is not a
+training entrypoint and does not activate the guarded real runner. See
+RESOURCE_OPTIMISATION.md for the preparation-only benchmark command and measurements.
+
+In-place partial maps cannot be resumed; failure still requires a new ID. Source
+caches are not automatically deleted or garbage-collected. Prior v1/v2/v3 caches,
+registry artifacts, input fixtures and historical reports remain unchanged.

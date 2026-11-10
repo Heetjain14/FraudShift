@@ -69,9 +69,10 @@ def test_chunked_mapping_and_preprocessing_match_reference(bundles):
 
 def test_outer_labels_do_not_enter_cache(bundles):
     _, _, a, _, b = bundles
-    for name in ["features.npy", "raw.npy", "keys.npy", "training_labels.npy", "indptr.npy",
+    for name in ["features.npy", "keys.npy", "training_labels.npy", "indptr.npy",
                  "neighbors.npy", "ids.npy", "times.npy", "train_nodes.npy", "preprocessing.json"]:
         assert sha256_file(a / "bundle" / name) == sha256_file(b / "bundle" / name)
+    assert not (a / "bundle/raw.npy").exists() and not (b / "bundle/raw.npy").exists()
 
 
 def test_future_features_and_csv_column_order_do_not_change_fit(tmp_path):
@@ -309,7 +310,7 @@ def test_377_column_fixture_releases_maps_before_graph(monkeypatch, tmp_path):
     def check(stage, directory):
         if stage == "GRAPH_BUILD":
             dense = [a for a in maps if a.ndim == 2 and a.shape[1] == 377]
-            assert len(dense) == 2 and all(a._mmap.closed for a in dense)
+            assert len(dense) == 1 and all(a._mmap.closed for a in dense)
     directory = prepare(plan_path, tmp_path, "wide-prepared", fault_hook=check)
     assert np.load(directory / "bundle/features.npy").shape[1] == 377
     assert maps and all(a._mmap.closed for a in maps)

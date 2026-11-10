@@ -222,10 +222,10 @@ def close_maps(maps, *, flush=False):
                 mapping.close()
 
 
-def verify_frozen_mapping(bundle, plan, ids, times, codes):
+def verify_frozen_mapping(bundle, plan, ids, times, codes, *, verified_sha256=None):
     """Format v2 binds every node's ID/time/split to a frozen membership copy."""
     path = bundle / "frozen_membership.csv"
-    if sha256_file(path) != plan["membership_csv_sha256"]:
+    if (verified_sha256 or sha256_file(path)) != plan["membership_csv_sha256"]:
         raise IntegrityError("Frozen membership copy changed")
     offset = 0
     with pd.read_csv(path, chunksize=10000, dtype={"TransactionID": "int64",
@@ -259,14 +259,15 @@ def _verify_bundle(directory, arrays):
     if state.get("manifest_sha256") != sha256_file(directory / "bundle_manifest.json"):
         raise IntegrityError("Completion manifest changed")
     seal = json.loads((directory / "bundle_manifest.json").read_text())
-    if file_inventory(directory / "bundle") != seal["files"]:
+    actual_files = file_inventory(directory / "bundle")
+    if actual_files != seal["files"]:
         raise IntegrityError("Dataset artifact inventory/hash mismatch")
     if seal["policy"] != POLICY:
         raise IntegrityError("Frozen experiment policy mismatch")
     bundle = directory / "bundle"
     plan = json.loads((bundle / "frozen_plan.json").read_text())
     metadata = json.loads((bundle / "metadata.json").read_text())
-    if sha256_file(bundle / "feature_columns.json") != plan["feature_columns_sha256"]:
+    if actual_files["feature_columns.json"]["sha256"] != plan["feature_columns_sha256"]:
         raise IntegrityError("Frozen column list changed")
     columns = json.loads((bundle / "feature_columns.json").read_text())
     for name in ["ids", "times", "split_codes", "train_nodes", "training_labels",
@@ -294,10 +295,18 @@ def _verify_bundle(directory, arrays):
         if digest != plan["split"]["id_sha256"][name]:
             raise IntegrityError("Sealed split ID content mismatch")
     version = seal.get("format_version", 1)
-    if version not in (1, 2):
+    if version not in (1, 2, 3):
         raise IntegrityError("Unsupported cache format")
-    if version == 2:
-        verify_frozen_mapping(bundle, plan, ids, times, codes)
+    if version >= 2:
+        verify_frozen_mapping(bundle, plan, ids, times, codes,
+                              verified_sha256=actual_files["frozen_membership.csv"]["sha256"])
+    if version == 3:
+        storage = json.loads((bundle / "storage.json").read_text())
+        if bool(storage["retain_raw"]) != ("raw.npy" in actual_files):
+            raise IntegrityError("Cache storage inventory mismatch")
+        if storage["retain_raw"] and (actual_files["raw.npy"]["sha256"] != storage["raw_sha256"]
+                                     or actual_files["raw.npy"]["bytes"] != storage["raw_bytes"]):
+            raise IntegrityError("Retained raw scratch digest mismatch")
     indptr, neighbors = arrays["indptr"], arrays["neighbors"]
     if (len(indptr) != len(ids) + 1 or indptr[0] != 0
             or indptr[-1] > len(neighbors) or (np.diff(indptr.astype(np.int64)) < 0).any()
@@ -323,7 +332,8 @@ def inspect_bundle(directory):
 
 
 def prepare_dataset(plan_path, project_root, comparison_id, *, synthetic=False,
-                    chunk_size=10000, probe=None, import_check=None, fault_hook=None):
+                    chunk_size=10000, probe=None, import_check=None, fault_hook=None,
+                    retain_raw=False):
     """Verify plan, stream selected features, fit only training IDs, seal immutable cache.
 
     Recovery always rebuilds under a new ID; partial caches are never resumed/reused.
@@ -333,6 +343,8 @@ def prepare_dataset(plan_path, project_root, comparison_id, *, synthetic=False,
         raise ValueError("Unsafe comparison ID")
     if not 1 <= chunk_size <= 10000:
         raise ValueError("CSV chunk size must be 1..10000")
+    if not isinstance(retain_raw, bool):
+        raise ValueError("retain_raw must be boolean")
     if not synthetic and any(x is not None for x in (probe, import_check, fault_hook)):
         raise ValueError("Resource overrides and fault hooks are synthetic-test-only")
     root = Path(project_root).resolve()
@@ -461,7 +473,14 @@ def prepare_dataset(plan_path, project_root, comparison_id, *, synthetic=False,
         prep = {"columns": columns, "medians": medians, "means": means, "scales": scales,
                 "fit": "selected training IDs only", "output_dtype": "float32"}
         json_file(bundle / "preprocessing.json", prep)
-        normalized = open_map("features.npy", "float32", (n, width))
+        scratch = bundle / "raw.npy"
+        storage = {"retain_raw": retain_raw, "raw_bytes": scratch.stat().st_size,
+                   "raw_sha256": sha256_file(scratch),
+                   "normalization": "separate_maps" if retain_raw else "in_place_scratch_then_rename",
+                   "note": "only owned unsealed scratch is transformed; source dataset is unchanged"}
+        # Statistics are already fitted on untouched training features. In-place
+        # column/block writes now need only one dense file for compact preparation.
+        normalized = open_map("features.npy", "float32", (n, width)) if retain_raw else raw
         for offset in range(0, n, chunk_size):
             require_resources(directory, synthetic, probe=probe)
             for col in range(width):
@@ -476,6 +495,24 @@ def prepare_dataset(plan_path, project_root, comparison_id, *, synthetic=False,
         normalized.flush()
         # Neither dense map is needed by graph construction. Release resident pages now.
         close_maps([raw, normalized], flush=True)
+        if not retain_raw:
+            # Promote only this attempt's closed, normalized scratch. Never modify
+            # any READY cache, historical artifact or original raw CSV.
+            if scratch.resolve().parent != bundle.resolve() or scratch.is_symlink():
+                raise IntegrityError("Unsafe scratch cleanup path")
+            target = bundle / "features.npy"
+            if target.exists() or target.is_symlink() or target.resolve().parent != bundle.resolve():
+                raise IntegrityError("Scratch promotion would overwrite an artifact")
+            for attempt in range(6):
+                try:
+                    scratch.rename(target)
+                    break
+                except PermissionError:
+                    if attempt == 5: raise
+                    time.sleep(.05 * (attempt + 1))
+        json_file(bundle / "storage.json", storage)
+        if fault_hook:
+            fault_hook("SCRATCH_FINALIZED", directory)
         stage("GRAPH_BUILD")
         indptr = open_map("indptr.npy", "uint64", (n + 1,))
         edges = open_map("neighbors.npy", "uint32", (n * POLICY["max_neighbors"],))
@@ -510,7 +547,7 @@ def prepare_dataset(plan_path, project_root, comparison_id, *, synthetic=False,
             raise IntegrityError("Source CSV changed during preparation")
         stage("SEALING")
         close_maps(managed_maps, flush=True)
-        seal = {"format_version": 2, "synthetic": synthetic, "rows": n, "policy": POLICY,
+        seal = {"format_version": 3, "synthetic": synthetic, "rows": n, "policy": POLICY,
                 "plan_sha256": sha256_file(bundle / "frozen_plan.json"), "files": file_inventory(bundle)}
         json_file(directory / "bundle_manifest.json", seal)
         # No hook after READY: interruption tests can stop at any preparatory stage.

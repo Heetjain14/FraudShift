@@ -1,0 +1,248 @@
+{
+  "synthetic": true,
+  "models_trained": 0,
+  "benchmark_id": "20261110T200717Z-prepbench-synthetic-8521",
+  "input_plan": "[REDACTED_WINDOWS_PATH]",
+  "input_fixture_logical_bytes": 38157887,
+  "records": [
+    {
+      "synthetic": true,
+      "models_trained": 0,
+      "mode": "retained",
+      "output": "[REDACTED_WINDOWS_PATH]",
+      "canonical_cache": "[REDACTED_WINDOWS_PATH]",
+      "input_rows": 5000,
+      "selected_rows": 2194,
+      "columns": 377,
+      "prepare_wall_seconds": 10.800727,
+      "verify_wall_seconds": 0.197352,
+      "process_cpu_seconds": 2.34375,
+      "peak_rss_mib": 97.9,
+      "rss_scope": "isolated preparation-process lifetime; excludes torch import probe child",
+      "final_logical_disk_bytes": 7131906,
+      "prepare_hash_bytes": 93909100,
+      "verification_hash_bytes": 7131448,
+      "hash_calls": 156,
+      "hash_bytes": 101040548,
+      "hash_seconds": 0.30368079943582416,
+      "peak_logical_disk_bytes": 7131906,
+      "stages": [
+        {
+          "stage": "INGESTING",
+          "seconds_since_start": 8.208613,
+          "logical_disk_bytes": 373
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 8.549949,
+          "logical_disk_bytes": 3711732
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 8.723459,
+          "logical_disk_bytes": 3711732
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 8.909167,
+          "logical_disk_bytes": 3711732
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 9.090511,
+          "logical_disk_bytes": 3711732
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 9.318247,
+          "logical_disk_bytes": 3711732
+        },
+        {
+          "stage": "PREPROCESSING",
+          "seconds_since_start": 9.777069,
+          "logical_disk_bytes": 3712558
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 10.14644,
+          "logical_disk_bytes": 7060752
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 10.231378,
+          "logical_disk_bytes": 7060752
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 10.27671,
+          "logical_disk_bytes": 7060752
+        },
+        {
+          "stage": "SCRATCH_FINALIZED",
+          "seconds_since_start": 10.317522,
+          "logical_disk_bytes": 7060978
+        },
+        {
+          "stage": "GRAPH_BUILD",
+          "seconds_since_start": 10.353434,
+          "logical_disk_bytes": 7060976
+        },
+        {
+          "stage": "SEALING",
+          "seconds_since_start": 10.519633,
+          "logical_disk_bytes": 7125292
+        }
+      ],
+      "features_sha256": "e10116fc552f2716b49a8a6663c745ff8eaa92c2ef59192dfb797500fd4e1044",
+      "disk_scope": "attempt directory file lengths; shared input fixture excluded"
+    },
+    {
+      "synthetic": true,
+      "models_trained": 0,
+      "mode": "compact",
+      "output": "[REDACTED_WINDOWS_PATH]",
+      "canonical_cache": "[REDACTED_WINDOWS_PATH]",
+      "input_rows": 5000,
+      "selected_rows": 2194,
+      "columns": 377,
+      "prepare_wall_seconds": 3.948262,
+      "verify_wall_seconds": 0.193866,
+      "process_cpu_seconds": 1.90625,
+      "peak_rss_mib": 97.7,
+      "rss_scope": "isolated preparation-process lifetime; excludes torch import probe child",
+      "final_logical_disk_bytes": 3823095,
+      "prepare_hash_bytes": 87291480,
+      "verification_hash_bytes": 3822638,
+      "hash_calls": 153,
+      "hash_bytes": 91114118,
+      "hash_seconds": 0.26999859791249037,
+      "peak_logical_disk_bytes": 7060751,
+      "stages": [
+        {
+          "stage": "INGESTING",
+          "seconds_since_start": 1.956066,
+          "logical_disk_bytes": 372
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 2.127406,
+          "logical_disk_bytes": 3711731
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 2.205007,
+          "logical_disk_bytes": 3711731
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 2.295189,
+          "logical_disk_bytes": 3711731
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 2.377977,
+          "logical_disk_bytes": 3711731
+        },
+        {
+          "stage": "INGEST_CHUNK",
+          "seconds_since_start": 2.461746,
+          "logical_disk_bytes": 3711731
+        },
+        {
+          "stage": "PREPROCESSING",
+          "seconds_since_start": 2.851342,
+          "logical_disk_bytes": 3712557
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 3.222938,
+          "logical_disk_bytes": 7060751
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 3.28229,
+          "logical_disk_bytes": 7060751
+        },
+        {
+          "stage": "NORMALIZE_CHUNK",
+          "seconds_since_start": 3.332622,
+          "logical_disk_bytes": 7060751
+        },
+        {
+          "stage": "SCRATCH_FINALIZED",
+          "seconds_since_start": 3.393734,
+          "logical_disk_bytes": 3752298
+        },
+        {
+          "stage": "GRAPH_BUILD",
+          "seconds_since_start": 3.43292,
+          "logical_disk_bytes": 3752296
+        },
+        {
+          "stage": "SEALING",
+          "seconds_since_start": 3.624108,
+          "logical_disk_bytes": 3816612
+        }
+      ],
+      "features_sha256": "e10116fc552f2716b49a8a6663c745ff8eaa92c2ef59192dfb797500fd4e1044",
+      "disk_scope": "attempt directory file lengths; shared input fixture excluded"
+    },
+    {
+      "synthetic": true,
+      "models_trained": 0,
+      "mode": "reuse",
+      "output": "[REDACTED_WINDOWS_PATH]",
+      "canonical_cache": "[REDACTED_WINDOWS_PATH]",
+      "input_rows": 5000,
+      "selected_rows": 2194,
+      "columns": 377,
+      "prepare_wall_seconds": 2.093128,
+      "verify_wall_seconds": 0.076963,
+      "process_cpu_seconds": 0.234375,
+      "peak_rss_mib": 76.9,
+      "rss_scope": "isolated preparation-process lifetime; excludes torch import probe child",
+      "final_logical_disk_bytes": 508,
+      "prepare_hash_bytes": 41989998,
+      "verification_hash_bytes": 3829420,
+      "hash_calls": 93,
+      "hash_bytes": 45819418,
+      "hash_seconds": 0.09320210036821663,
+      "peak_logical_disk_bytes": 508,
+      "stages": [],
+      "features_sha256": "e10116fc552f2716b49a8a6663c745ff8eaa92c2ef59192dfb797500fd4e1044",
+      "disk_scope": "attempt directory file lengths; shared input fixture excluded"
+    }
+  ],
+  "features_identical": true,
+  "strict_real_preflight": {
+    "ok": false,
+    "failures": [
+      "available_ram below 4294967296 bytes or unavailable"
+    ],
+    "resources": {
+      "free_disk": 240801050624,
+      "available_ram": 1784233984,
+      "rss": 79745024
+    },
+    "torch": {
+      "version": "2.14.1+cpu",
+      "cuda_build": null,
+      "import_ok": true
+    },
+    "synthetic": false,
+    "running": false
+  },
+  "limits": [
+    "One measured trial per mode; OS caching/order affect timings",
+    "5000-row synthetic cap; no IEEE-CIS preparation or training",
+    "logical file bytes are not physical allocated clusters",
+    "all retained payloads are freshly hashed; no stat/mtime trust shortcut"
+  ],
+  "review_date": "2026-11-11",
+  "frozen_ieee_plan_unchanged_sha256": "4abb4f46655218dbb4764bc5baf2eef7adc759001d3258ad85d5e101e559741f",
+  "synthetic_split_rows": {
+    "holdout": 750,
+    "train": 694,
+    "validation": 750
+  }
+}

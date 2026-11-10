@@ -11,18 +11,19 @@ Training is not authorized, and real-data workers remain disabled in code.
 | Check | Actual result |
 |---|---|
 | Frozen plan/ID lists/column list | Unchanged; all committed hashes verified |
-| Full test suite | **99 passed**, 0 failed/errors/skipped, 79.30 seconds |
-| New adapter tests | 34 cases, synthetic data and injected failures only |
+| Full test suite | **108 passed**, 0 failed/errors/skipped, 115.28 seconds |
+| Adapter/resource tests | 43 cases, synthetic data and injected failures only |
 | Original baseline | **16 matched**, 0 changed/missing |
 | Protected raw data/artifacts | **21 files unchanged**, including large GraphSAGE arrays |
 | Registry | 20 records; **143 referenced artifact hashes verified** |
 | Legacy records | All four byte-identical to the staged originals |
 | PyTorch import | Success: **2.14.1+cpu**, CUDA build absent |
-| Available RAM | **2.31 GiB**; frozen launch minimum is **4 GiB** |
-| Free disk | **230.69 GiB**, above frozen **5 GiB** launch gate |
+| Available RAM | **3.03 GiB**; frozen launch minimum is **4 GiB**: **BLOCKED** |
+| Free disk | **224.08 GiB**, above frozen **5 GiB** launch gate |
 | Real-data training | Unapproved and deliberately disabled: **BLOCKED** |
 
-Current machine-readable evidence: `reports/generated/adapter_review_20261111.json`.
+Current machine-readable evidence: `reports/generated/resource_optimisation_readiness_20261111.json`.
+Previous review evidence is preserved in `reports/generated/adapter_review_20261111.json`.
 Prior implementation evidence remains in `reports/generated/disk_adapter_readiness.json`.
 Memory is a point-in-time observation, not a reservation. Fresh-process PyTorch
 import, disk and memory checks must pass again in the actual future launch context.
@@ -132,3 +133,57 @@ tag, original models, raw CSVs and legacy records remain intact.
 - Resource checks remain boundary-based, not OS quotas. Anonymous feature timing,
   actual large-scale RSS/runtime, intermittent PyTorch policy blocks and reviewed
   real-launch activation remain limitations. Frozen experiment policies are unchanged.
+
+
+## Resource optimisation and preparation-only measurements
+
+All measurements below use generated transactions. No IEEE-CIS preparation,
+real-data experiment or model-training benchmark was executed; no real runner
+was activated. The full regression suite retains its existing synthetic smoke tests.
+
+- New v3 caches fit all train-only statistics first and normalize only their own
+  unsealed scratch map in place, then close and safely rename it. This removes the
+  duplicate dense raw map from peak and retained disk usage. Historical caches are
+  unchanged; retained-raw diagnostic mode is available only for new attempts.
+- Verified reuse creates a new reference record, copying zero array payloads. Every
+  reference use freshly verifies the full cache SHA-256 inventory and semantics.
+  Original dataset fingerprints are also checked on new reference creation. No
+  stat/mtime shortcut or persistent positive hash cache was introduced.
+- Removed duplicate hashing of membership/column-list files within a single full
+  verification pass; the already-computed inventory digest is used for that pass.
+- Controlled fixture: 5,000 rows x 377 columns; 694 training, 750 validation and 750
+  holdout rows. Separate preparation processes; zero models trained/scored by the
+  benchmark. All measured layouts/trials produce identical normalized-feature hashes.
+
+| Mode | Preparation wall s | Peak process RSS MiB | Peak/final logical storage MiB |
+|---|---:|---:|---:|
+| Retained raw + normalized | 3.459387 | 97.9 | 6.802 / 6.802 |
+| Compact in-place | 3.527888 | 97.8 | 3.647 / 3.647 |
+| Verified reference reuse | 2.000913 | 76.8 | 0.000485 / 0.000485 |
+
+Observed peak/retained cache storage is about 46% smaller; a reuse attempt adds
+508 logical bytes. The existing roughly 0.8 GiB real-size estimate becomes roughly
+0.4 GiB per unique compact cache, with only a small reference per reuse attempt;
+these dimensional estimates have NOT been validated by real-data preparation.
+Shared fixture storage is reported separately. Logical file bytes exclude filesystem
+allocation/compression overhead; phase sampling can miss tiny status temporaries.
+RSS excludes the separate torch-import probe child. Timings include import/preflight,
+use one ordered trial per mode and are affected by OS caching; no real-data speedup
+or statistically significant retained-vs-compact RSS improvement is claimed.
+
+The first intermediate benchmark (retained scratch was discarded after a separate
+normalization map) is preserved, alongside the final in-place trial. Failed/partial
+attempts remain rejected; restart under new IDs. No historical cleanup or deletion
+was executed. References do not garbage-collect canonical caches; removing a source
+cache invalidates its references.
+
+Final full suite: **108 passed**, no failures/errors/skips, two existing warnings.
+Tests cover reference reuse without copies, unchanged historical caches, same-size/
+same-timestamp corruption, fresh payload hashing on every reuse, incomplete outputs,
+wrong-plan rejection, scratch promotion collision and zero benchmark model training.
+The frozen 4 GiB/5 GiB thresholds remain unchanged and are still blocking real launch.
+
+See `RESOURCE_OPTIMISATION.md`, `PREPARATION_COMPACT_BENCHMARK_RESULTS.json` and the
+preserved initial `PREPARATION_BENCHMARK_RESULTS.json`. Full IEEE-CIS RSS/runtime,
+repeated full-hash I/O, boundary-only resource enforcement, canonical-cache lifetime
+management and separately approved real-launch integration remain limitations.
