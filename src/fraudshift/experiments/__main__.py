@@ -30,10 +30,22 @@ def main(argv: list[str] | None = None) -> int:
     compare = sub.add_parser("compare", help="markdown comparison of runs")
     compare.add_argument("run_ids", nargs="+")
     sub.add_parser("split-check", help="verify the shared split rule reproduces the saved GraphSAGE split")
+    synthetic = sub.add_parser("synthetic-compare", help="run four models on generated synthetic data only")
+    synthetic.add_argument("--rows", type=int, default=600)
+    synthetic.add_argument("--seeds", nargs="+", type=int, default=[13, 29])
+    synthetic.add_argument("--config", help="saved FairConfig JSON")
     args = parser.parse_args(argv)
     root = Path(args.root)
     registry = ExperimentRegistry(root / "experiments" / "runs")
 
+    if args.command == "synthetic-compare":
+        from fraudshift.experiments.fair_runner import main as synthetic_main
+
+        arguments = ["--root", str(root), "--rows", str(args.rows),
+                     "--seeds", *map(str, args.seeds)]
+        if args.config:
+            arguments += ["--config", args.config]
+        return synthetic_main(arguments)
     if args.command == "manifest-build":
         target = root / MANIFEST_PATH
         if target.exists():

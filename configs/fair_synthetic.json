@@ -1,0 +1,13 @@
+{
+  "seeds": [13, 29],
+  "train_subset_modulus": 2,
+  "epochs": 2,
+  "hidden_size": 16,
+  "batch_size": 64,
+  "max_neighbors": 4,
+  "fanout": 2,
+  "learning_rate": 0.001,
+  "sgd_max_iter": 100,
+  "threshold": 0.5,
+  "include_transaction_dt": true
+}

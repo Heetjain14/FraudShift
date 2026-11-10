@@ -1,13 +1,14 @@
 # FraudShift - Project Status
 
-Updated: 2026-11-09 (Asia/Calcutta). Local Phase 1a integration verified.
+Updated: 2026-11-10 (Asia/Calcutta). Phase 1b synthetic runner verified.
 
 ## Current phase
 
-Phase 0 inspection and Phase 1a integration are complete. Phase 1b has NOT started.
-Proceeding to Phase 1b requires a separate user instruction. No original model was
-retrained, no dependencies were installed, and no raw data or model artifacts were
-modified during integration.
+Phase 0 and Phase 1a remain complete. Phase 1b comparison runner implementation
+and synthetic-only testing are complete for the bounded numeric profile below.
+Real-data execution and scaling are not approved or implemented in this entrypoint.
+No original model was retrained, no dependencies were installed, and no raw data
+or original model artifacts were modified.
 
 ## Architecture
 
@@ -170,7 +171,7 @@ artifact or original evaluation report was changed.
   Phase 1b must persist explicit IDs and join predictions by ID.
 - No source was invented, no report regenerated, and no model was trained.
 
-## Next steps (not started)
+## Pre-implementation plan review (2026-11-09; historical)
 
 The user accepted Phase 1a and requested a Phase 1b plan for approval. The plan
 covers explicit shared split IDs, common training rows, preprocessing profiles,
@@ -182,3 +183,171 @@ Proposed execution is sequential and CPU-only in the current environment.
 Available RAM is currently low; a dry-run memory preflight must precede any
 approved real-data run. Runtime/RAM budgets are estimates, not measurements of
 a runner that does not exist yet. Preserve original artifacts and results.
+
+
+## Phase 1b implementation and synthetic validation (2026-11-10)
+
+The user approved implementation and synthetic-only testing. Their latest safeguard
+prohibits both outer validation AND holdout labels from model/threshold selection.
+This overrides the earlier validation-threshold plan. The runner therefore uses
+fixed hyperparameters/epochs and a predeclared 0.5 threshold. No internal selection
+split is needed; every model fits the same selected training IDs.
+
+### Created and modified files
+
+Created:
+- `src/fraudshift/experiments/fair_runner.py`: bounded synthetic generator,
+  ID-based split protocol, shared train-only numeric preprocessing, four model
+  adapters, causal graph checks, no-neighbour control, ID-keyed prediction
+  verification, unique run directories, source snapshots, metrics and registry.
+- `configs/fair_synthetic.json`: reproducible two-seed software smoke configuration.
+- `tests/test_fair_runner.py`: 16 synthetic test cases including parametrized cases.
+- `docs/PHASE1B_RUNNER.md`: protocol, exact PowerShell command, artifacts, label
+  isolation, preprocessing/model differences, replay, resource scope and limits.
+- Eight new synthetic registry `run.json` records (comparison ID below).
+
+Modified:
+- `src/fraudshift/experiments/__main__.py`: lazy `synthetic-compare` subcommand;
+  existing experiment commands remain available.
+- `src/fraudshift/experiments/registry.py`: native Windows peak working-set
+  measurement, without installing psutil; existing registry behaviour preserved.
+- `.gitignore`: exclude generated comparison payloads and checkpoint/prediction
+  files while keeping registry `run.json` files visible. Existing ignores retained.
+- `PROJECT_STATUS.md`: current phase and actual results.
+
+### Actual synthetic experiment
+
+Command (with PYTHONPATH=src and PYTHONDONTWRITEBYTECODE=1):
+`python -B -m fraudshift.experiments synthetic-compare --rows 600 --config configs/fair_synthetic.json`
+
+- Comparison ID: `20261109T203206Z-comparison-synthetic-ac96` (UTC identifier).
+- Split ID: `fbff7aa7b3802225`.
+- 600 generated rows; original training period 420 rows; common 1-in-2 hash
+  training subset **222 rows**, validation **90**, holdout **90**.
+- Seeds **13 and 29**; four models each: **8 registered synthetic runs**.
+- Graph: **1,226 strictly causal edges**; no-neighbour control: **0 edges**.
+- Entire CLI process including interpreter startup: **11.83 seconds**.
+- Recorded model fit/checkpoint/inference wall time: **0.000-0.047 seconds**
+  (coarse Windows timer resolution; excludes report writing/source snapshot).
+- Process-lifetime high-water RSS: **351.4-358.9 MiB**, not isolated model peaks.
+  Device CPU, **0 MiB training VRAM**. No GPU/environment changes.
+
+Synthetic holdout Average Precision (software verification only):
+
+| Model | Seed 13 | Seed 29 |
+|---|---:|---:|
+| SGD | 0.898250 | 0.809969 |
+| MLP | 0.232570 | 0.295849 |
+| GraphSAGE | 0.260272 | 0.465770 |
+| GraphSAGE no neighbours | 0.268537 | 0.490736 |
+
+These intentionally tiny, two-epoch neural runs are not optimized. They provide
+no evidence of model superiority or real-world fraud detection. No configurations
+were changed in response to holdout metrics. Full metrics, slices, predictions,
+checkpoints and receipts are retained in `experiments/comparisons/<comparison-id>/`
+and `experiments/runs/<comparison-id>-<seed>-<model>/`.
+
+### Tests and safeguards verified
+
+- Complete suite: **65 passed, 0 failed, 0 errors, 0 skipped**, in **39.03 seconds**.
+  Includes all 49 pre-existing tests and 16 new synthetic cases.
+- Two existing warnings: Starlette/HTTPX TestClient deprecation and SGD convergence
+  in the old tiny API fixture. No dependency changes were made.
+- Outer-label mutation: flipping validation/holdout labels leaves all four models'
+  coefficients/state dictionaries, thresholds, graph, preprocessing and persisted
+  predictions unchanged. Evaluation labels enter reporting only.
+- Future-feature mutation cannot change training preprocessing or training scores.
+- Repeated seeds and shuffled input reproduce predictions byte-for-byte in the
+  local environment. Checkpoint reload reproduces scores with saved preprocessing.
+- Every model uses the same training TransactionIDs, split hashes and evaluation
+  ID sets. Prediction CSVs are reloaded and joined by ID before reporting.
+- Duplicate, missing, extra, noninteger prediction IDs and invalid probabilities
+  are rejected. Prediction timestamps and split labels are also checked by ID.
+- CSV precision failure found during development was fixed using 17-digit output
+  and round-trip float parsing; score verification now passes.
+- Every graph edge has a strictly earlier timestamp, matching nonmissing key and
+  no self connection. Graph constructor accepts metadata only, never label columns.
+- No-neighbour predictions remain unchanged when graph keys are removed.
+- All-missing and constant features produce finite scores; TransactionDT ablation
+  works. Unexpected columns cannot enter the explicit numeric allowlist.
+- Output collisions and unsafe IDs are rejected; no baseline output paths are used.
+- All eight registry records' artifact hashes and actual source snapshot hashes
+  were independently verified after the CLI run.
+- Original manifest: **16/16 match, 0 changed, 0 missing** after testing.
+- All **21 protected files** (15 artifacts, five raw CSVs and raw `.gitkeep`) match
+  pre-integration SHA-256 hashes, including both large GraphSAGE arrays.
+- Existing untracked `.vscode/settings.json` and `demo_transactions.csv` match their
+  recorded hashes. Baseline tag and prior commits are preserved.
+- Verification receipts and JUnit output:
+  `_phase1a_safety_20261109T073201Z/phase1b_verification.json`,
+  `phase1b_pytest.xml`, and `phase1b_synthetic_cli.json`.
+
+### Remaining limitations and next approval boundary
+
+- Runner entrypoint is deliberately synthetic-only, capped at 5,000 rows; no
+  IEEE-CIS model training was executed. Real-data ingestion/scaling needs a
+  separate approved implementation review, memory preflight and execution approval.
+- Only an explicit numeric profile is implemented. Legacy categorical SGD remains
+  unchanged; the optional categorical comparison profile is deferred.
+- No threshold optimization, early stopping or hyperparameter search. A future
+  calibration protocol must respect the prohibition on outer evaluation labels.
+- Earlier evaluation features can provide causal graph context; evaluation labels
+  cannot. This differs from a frozen training-history-only inference protocol.
+- card1 is a relationship proxy. Synthetic graph comparisons are not research
+  evidence; no graph advantage is established.
+- Process-lifetime RSS is recorded; isolated per-model memory is not measured.
+  Cross-platform/version bitwise reproducibility is not promised.
+- Failed runs reserve their unique directories; retry with a new ID. Actual source
+  snapshots capture uncommitted implementation bytes alongside parent commit
+  `08d614ea04785dbc4fc483cc68089f3cb15a7f78`.
+- The user accepted the synthetic implementation and requested its commit.
+  It is included in the reviewed Phase 1b synthetic-runner commit. Real-data
+  training remains unapproved; preserve original checkpoints/results.
+
+
+## Accepted Phase 1b review and IEEE-CIS plan (2026-11-10)
+
+- Reviewed implementation, tests, CLI, configuration, documentation and all eight
+  synthetic registry records. Source implementation is unchanged from the accepted
+  synthetic result. Clarified that synthetic SGD max_iter=100 is an upper bound
+  because tol=0.001 allows training-loss convergence stopping; neural epochs are exact.
+- A new pre-commit full-suite attempt initially failed during collection with
+  WinError 4551 blocking torch/lib/shm.dll. One fresh-process retry, without any
+  dependency/environment/security-policy change, passed **65 tests, 2 existing
+  warnings, 0 failures/skips in 19.54 seconds**. A working PyTorch import is a
+  mandatory launch gate for future approved experiments.
+- Registry integrity: **12 records** (four legacy, eight synthetic), **95 referenced
+  artifact hashes verified**. The four legacy run.json files are byte-identical
+  to the staged Phase 1a originals. Synthetic source snapshots remain intact.
+- Original baseline manifest verified again: **16 matched, 0 missing, 0 changed**.
+- Existing untracked `.vscode/` and `demo_transactions.csv` are excluded from the
+  commit and preserved. Baseline tag and main branch remain unchanged.
+- Added `docs/IEEE_CIS_EXECUTION_PLAN.md` and `docs/IEEE_CIS_PLAN_MANIFEST.json`.
+  These are PLANNED specifications, not executed experiment records.
+- Metadata-only census of train_transaction.csv loaded TransactionID and
+  TransactionDT only. No label columns were loaded and no real-data model was fit.
+- Saved exact full-training, selected-training, validation and holdout ID arrays
+  plus the complete membership CSV under the excluded local directory
+  `_phase1a_safety_20261109T073201Z/ieee_cis_execution_plan_v1/`.
+- Planned split ID **d5c80af4564cee0e**: **82,692 common training IDs**, **88,013
+  validation IDs**, **88,081 holdout IDs**. Full training period has 414,446 rows;
+  common subset uses stable TransactionID hash modulo 5 == 0 after splitting.
+- Proposed schema freezes **377 numeric columns** (baseline numeric column names
+  excluding card1 as a direct feature; no fitted baseline parameters are reused).
+  All ID file hashes, column-list hash and raw dataset hash are committed in the
+  plan manifest. The proposed graph contains 258,786 selected/evaluation nodes.
+- Review found no implemented real-data entrypoint. Synthetic signal input and
+  <=5,000-row guard cannot be bypassed for IEEE-CIS. Its whole-frame preprocessing
+  can allocate large float64 temporaries; the real adapter needs chunked ingestion,
+  memory maps, per-column fit and in-place block transforms. All graph/feature rows
+  must join the frozen ID map, not implicit CSV positions.
+- Proposed future trial: seeds 13/29, four models sequentially; exact 50 SGD passes,
+  two neural epochs, fixed 0.5 thresholds, no use of outer evaluation labels for
+  fitting or selection. GraphSAGE control has empty edges with matching architecture.
+- Current Windows memory check: **15.71 GiB total, 2.01 GiB available**. Proposed
+  launch gates are >=4 GiB available RAM, >=5 GiB free disk and successful torch
+  import. Proposed worker budget 1-2 GiB RAM, zero training VRAM; CPU runtime
+  5-30 minutes per seed is an unbenchmarked planning allowance.
+- Adapter changes, synthetic verification and launch-readiness review must precede
+  any real-data execution. No real-data training, new dependencies, PyTorch changes,
+  original-artifact writes or active-model replacement are authorized by this plan.

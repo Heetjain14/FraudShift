@@ -151,6 +151,29 @@ class ResourceMonitor:
 
     @staticmethod
     def _peak_rss_mb() -> float | None:
+        if sys.platform == "win32":
+            # Native Windows high-water mark; no optional psutil installation needed.
+            import ctypes
+            from ctypes import wintypes
+
+            class MemoryCounters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
+                    (name, ctypes.c_size_t) for name in (
+                        "peak_working_set", "working_set", "peak_paged_pool", "paged_pool",
+                        "peak_nonpaged_pool", "nonpaged_pool", "pagefile", "peak_pagefile",
+                    )
+                ]
+
+            counters = MemoryCounters()
+            counters.cb = ctypes.sizeof(counters)
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GetCurrentProcess.restype = wintypes.HANDLE
+            query = ctypes.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo
+            query.argtypes = [wintypes.HANDLE, ctypes.POINTER(MemoryCounters), wintypes.DWORD]
+            query.restype = wintypes.BOOL
+            if query(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+                return round(counters.peak_working_set / 2**20, 1)
+            return None
         try:
             import psutil  # optional dependency
 

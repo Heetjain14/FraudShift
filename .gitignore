@@ -25,6 +25,12 @@ reports/generated/
 *.parquet
 *.feather
 
+# Reproducible comparison payloads stay local; registry run.json remains visible.
+/experiments/comparisons/
+/experiments/runs/*/model.joblib
+/experiments/runs/*/predictions.csv
+/experiments/runs/*/alignment.json
+
 # Local configuration/secrets
 .env
 .env.*

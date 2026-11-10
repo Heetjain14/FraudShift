@@ -1,0 +1,83 @@
+{
+  "status": "PLANNED_NOT_EXECUTED",
+  "dataset_path": "data\\raw\\ieee_cis\\train_transaction.csv",
+  "dataset_bytes": 683351067,
+  "dataset_sha256": "3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642",
+  "metadata_rows": 590540,
+  "split": {
+    "split_id": "d5c80af4564cee0e",
+    "protocol": "chronological-distinct-timestamps-v1",
+    "train_fraction": 0.7,
+    "validation_fraction": 0.15,
+    "train_end_time": 10452942.0,
+    "validation_end_time": 13179647.0,
+    "train_subset_modulus": 5,
+    "rows": {
+      "train": 82692,
+      "validation": 88013,
+      "holdout": 88081
+    },
+    "fraud_rows": null,
+    "time_range": {
+      "train": [
+        86506.0,
+        10452914.0
+      ],
+      "validation": [
+        10452989.0,
+        13179647.0
+      ],
+      "holdout": [
+        13179648.0,
+        15811131.0
+      ]
+    },
+    "id_sha256": {
+      "train": "f7f754d37e7eec77e74dd7c004aec78b5b43f9105a2fd3e6db246c70d4f6b442",
+      "validation": "86962f0e34e30d630c18ab4b4223c20fb10203e1572959045ccae0d3cc8313cb",
+      "holdout": "9320c363bf3892330832a18cd42493afae2c1c7c77848776fbf6ffcdec994945"
+    }
+  },
+  "id_files": {
+    "train_full": {
+      "file": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\train_full_ids.npy",
+      "count": 414446,
+      "first_chronological_id": 2987000,
+      "last_chronological_id": 3401445,
+      "sha256_npy_file": "21bd44ad78c43d067500f2210299f62a2e0cbf1c88919cbe6c460f052a434ee5"
+    },
+    "train": {
+      "file": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\train_ids.npy",
+      "count": 82692,
+      "first_chronological_id": 2987004,
+      "last_chronological_id": 3401444,
+      "sha256_npy_file": "4f4fb87af70c6e1ac530c1b7598183801f03b99c1dd64ee10e57dbd3e6a2235e"
+    },
+    "validation": {
+      "file": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\validation_ids.npy",
+      "count": 88013,
+      "first_chronological_id": 3401446,
+      "last_chronological_id": 3489458,
+      "sha256_npy_file": "3ed646d507bd6a2f9235734405e5c1b028bdfe9f294634539592971290d33a7c"
+    },
+    "holdout": {
+      "file": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\holdout_ids.npy",
+      "count": 88081,
+      "first_chronological_id": 3489459,
+      "last_chronological_id": 3577539,
+      "sha256_npy_file": "81ca1a97791d974fd815250c280686ae7927fdbc93ba5e0a53adde8b97724611"
+    }
+  },
+  "membership_csv": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\transaction_ids.csv",
+  "membership_csv_sha256": "51dbbe9c05d886a381a38d49c67b5fed1d20b0cd05524599c85efdb4b63c43f7",
+  "feature_columns_path": "_phase1a_safety_20261109T073201Z\\ieee_cis_execution_plan_v1\\feature_columns.json",
+  "feature_columns_sha256": "14d8728f7178c66b804cf6a99087d7a5e0354ac604288975d0ad9ffa0b26973b",
+  "feature_count": 377,
+  "selected_graph_nodes": 258786,
+  "numeric_feature_matrix_MiB": 372.17,
+  "label_columns_loaded": false,
+  "notes": [
+    "Metadata-only plan; no real-data training performed.",
+    "Local binary ID files and membership CSV are preserved in the excluded safety directory; hashes and exact deterministic rule are committed."
+  ]
+}
