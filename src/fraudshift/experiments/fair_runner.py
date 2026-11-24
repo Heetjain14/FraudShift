@@ -14,9 +14,8 @@ import numpy as np
 import pandas as pd
 import torch
 from sklearn.linear_model import SGDClassifier
-from sklearn.metrics import confusion_matrix
-
-from fraudshift.baseline import _metrics
+from fraudshift.evaluation import evaluation_metrics
+from fraudshift.experiments.numeric_preprocessing import fit_preprocessor, transform
 from fraudshift.gnn import GraphSAGE, _batch_arrays, _predict, build_causal_csr
 from fraudshift.mlp import FraudMLP
 from fraudshift.experiments.provenance import sha256_file
@@ -103,28 +102,6 @@ def aligned_predictions(expected_ids, predictions):
     return values
 
 
-def fit_preprocessor(training, columns):
-    """No evaluation frame or labels are accepted by this fit function."""
-    values = training[list(columns)].to_numpy(dtype=np.float32, copy=True)
-    medians = np.array([
-        np.median(col[np.isfinite(col)]) if np.isfinite(col).any() else 0.
-        for col in values.T
-    ], dtype=np.float32)
-    values = np.where(np.isfinite(values), values, medians)
-    means = values.mean(axis=0, dtype=np.float64)
-    scales = values.std(axis=0, dtype=np.float64)
-    scales[scales == 0] = 1
-    return {"columns": list(columns), "medians": medians.tolist(),
-            "means": means.tolist(), "scales": scales.tolist(),
-            "fit": "selected training IDs only", "output_dtype": "float32"}
-
-
-def transform(frame, prep):
-    values = frame[prep["columns"]].to_numpy(dtype=np.float32, copy=True)
-    values = np.where(np.isfinite(values), values, np.asarray(prep["medians"]))
-    return np.asarray((values - prep["means"]) / prep["scales"], dtype=np.float32)
-
-
 def causal_graph(metadata, max_neighbors):
     """Accept only ID/time/key metadata, not labels or outcome-derived attributes."""
     if set(metadata.columns) != {"TransactionID", "TransactionDT", "card1"}:
@@ -192,27 +169,6 @@ def predict_model(name, model, x, graph, config):
             torch.sigmoid(model(torch.from_numpy(x[i:i + config.batch_size]))).numpy()
             for i in range(0, len(x), config.batch_size)
         ])
-
-
-def evaluation_metrics(labels, scores, threshold):
-    """Reporting only; called after training, checkpointing and prediction persistence."""
-    labels = np.asarray(labels)
-    if not len(labels):
-        return {"rows": 0, "average_precision": None, "roc_auc": None}
-    tn, fp, fn, tp = confusion_matrix(labels, scores >= threshold, labels=[0, 1]).ravel()
-    if len(np.unique(labels)) == 2:
-        result = _metrics(pd.Series(labels), scores, threshold)
-    else:
-        result = {"average_precision": None, "roc_auc": None,
-                  "precision": float(tp / max(1, tp + fp)),
-                  "recall": float(tp / max(1, tp + fn)),
-                  "f1": float(2 * tp / max(1, 2 * tp + fp + fn)),
-                  "single_class": True}
-    result.update(rows=len(labels), confusion_matrix={k: int(v) for k, v in
-                  zip(("tn", "fp", "fn", "tp"), (tn, fp, fn, tp))},
-                  false_positive_rate=float(fp / max(1, fp + tn)),
-                  alert_count=int(fp + tp), alert_fraction=float((fp + tp) / len(labels)))
-    return result
 
 
 def source_snapshot(destination):

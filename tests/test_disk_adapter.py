@@ -16,7 +16,7 @@ from fraudshift.experiments.disk_adapter import (
     load_plan, preflight, prepare_dataset, verify_bundle,
 )
 from fraudshift.experiments.disk_worker import run_synthetic_workers, verify_predictions
-from fraudshift.experiments.fair_runner import fit_preprocessor, transform
+from fraudshift.experiments.numeric_preprocessing import fit_preprocessor, transform
 from fraudshift.experiments.provenance import sha256_file
 from fraudshift.experiments.splits import chronological_assignment
 

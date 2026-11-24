@@ -4,6 +4,31 @@ import pandas as pd
 import pytest
 
 
+def pytest_addoption(parser):
+    parser.addoption('--without-torch', action='store_true',
+                     help='Exclude neural runtime tests without probing the blocked DLL.')
+
+
+def pytest_ignore_collect(collection_path, config):
+    return config.getoption('--without-torch') and collection_path.name in {
+        'test_gnn.py', 'test_fair_runner.py'}
+
+
+def pytest_collection_modifyitems(config, items):
+    if not config.getoption('--without-torch'):
+        return
+    requires_torch = {
+        'test_mlp_synthetic_chronological_smoke',
+        'test_assignment_matches_gnn_split_rule_when_torch_available',
+        'test_isolated_workers_align_and_never_read_outer_labels',
+        'test_worker_cancellation_preserves_incomplete_output_and_recovers',
+        'test_worker_is_not_complete_until_post_write_validation_passes',
+    }
+    blocked = [item for item in items if item.originalname in requires_torch]
+    items[:] = [item for item in items if item not in blocked]
+    config.hook.pytest_deselected(items=blocked)
+
+
 @pytest.fixture
 def ieee_cis_smoke_dir(tmp_path):
     """Tiny synthetic schema fixture for software smoke tests; not model evidence."""
