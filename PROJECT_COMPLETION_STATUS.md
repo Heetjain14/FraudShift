@@ -63,9 +63,32 @@ and prior reports retain historical evidence. No model superiority is establishe
 
 ## Current implementation task
 
-Stage 2 synthetic verification of distribution monitoring, entity novelty and an
-independent reference-only Isolation Forest baseline; then canonical ingestion
-verification and integration into the existing FastAPI/React application.
+Integrate and verify the existing React/FastAPI investigation workspace and local
+access controls. Browser interaction verification depends on an available browser.
+
+## Stages 2 and 3 implemented and verified (2026-11-24)
+
+- intelligence.py: reference-quantile PSI with explicit missing bucket, descriptive
+  KS statistic/p-value, minimum-sample guard, strictly separated chronological
+  windows, entity novelty, directed-pair novelty, hourly activity and optional
+  observed label prevalence. Currency pooling and tied-time boundary overlap fail.
+- Independent reference-only anomaly baseline uses median/MAD deviations, IQR
+  fallback and explicit constant-feature unit scaling. Output is not a fraud
+  probability. Isolation Forest was investigated but Application Control blocks
+  sklearn.tree._criterion; the initial focused run failed collection with that
+  ImportError. No security/dependency change or further import retry was attempted.
+  Isolation Forest and neural anomaly models remain blocked/unverified.
+- ingestion.py: bounded UTF-8 CSV parsing, unique headers/IDs, canonical schema,
+  conservative aliases/ambiguity, manual mapping, numeric/label/timestamp validation,
+  explicit numeric time unit/origin, timezone normalization, optional missing values,
+  unknown-field exclusion and IEEE-CIS field support without inventing card identities.
+- Generic, bank-style and crypto aliases share explicit mapping infrastructure;
+  Elliptic and IBM AML semantics remain unsupported and are rejected, not guessed.
+- Focused synthetic verification: **19 passed, 0 failed, 0 errors, 0 skipped**,
+  3.593 seconds (5 intelligence and 14 ingestion tests).
+  Command: `python -B -m pytest tests/test_intelligence.py tests/test_ingestion.py
+  --without-torch -p no:cacheprovider --junitxml=reports/generated/development_20261123T212703Z/stage2_3.xml -q`.
+- No real-data evaluation, model fitting, threshold tuning or original artifact writes.
 
 ## Completion criteria still open
 
@@ -75,5 +98,6 @@ security and deployment validation. Software capability is not research evidence
 
 ## Current development verification
 
-Stage 1 receipt above is current. Stages 2–5 source drafts are in progress and are
-not yet claimed verified. Further receipts will be appended after execution.
+Stage receipts above are current. Stages 4–5 integration is in progress; isolated
+API/store tests currently pass (14 tests including existing API regressions).
+React production build passes, with a >500 kB chunk-size warning. Browser QA pending.
