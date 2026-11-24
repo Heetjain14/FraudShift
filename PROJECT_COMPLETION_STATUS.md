@@ -63,8 +63,9 @@ and prior reports retain historical evidence. No model superiority is establishe
 
 ## Current implementation task
 
-Integrate and verify the existing React/FastAPI investigation workspace and local
-access controls. Browser interaction verification depends on an available browser.
+Next independent task: browser interaction/layout QA of the new workspace when a
+browser connection is available; then case/evaluation report exports and dedicated
+dataset semantics. Real-data research is a separate blocked workstream.
 
 ## Stages 2 and 3 implemented and verified (2026-11-24)
 
@@ -98,6 +99,93 @@ security and deployment validation. Software capability is not research evidence
 
 ## Current development verification
 
-Stage receipts above are current. Stages 4–5 integration is in progress; isolated
-API/store tests currently pass (14 tests including existing API regressions).
-React production build passes, with a >500 kB chunk-size warning. Browser QA pending.
+Stage receipts above and the final receipt below are current.
+
+## Stages 4 and 5 implemented (2026-11-24)
+
+- Existing FastAPI app extended with investigation endpoints; existing React app
+  extended with one workspace navigation item. No competing application created.
+- SQLite canonical dataset storage, generated dataset/case IDs, transaction search,
+  saved-score risk filtering, transaction detail and strictly earlier sender context,
+  entity histories and observed connected receivers, and safe transaction CSV export.
+- Optional saved SGD scoring retains exact ID alignment, saved threshold, source/model
+  hashes and scoring timestamp. Bounded linear feature contributions reconstruct logits
+  to float32 numerical precision. No fitting during explanation; no causal claim.
+  Generic canonical data is not assumed compatible with the IEEE-trained checkpoint.
+- Durable cases, assignment, state changes, notes and review decisions. Feedback
+  records authenticated actor, timestamp and explicit ground_truth=false /
+  use_for_training=false. No automated training consumption.
+- Transactional append-only audit events with chained SHA-256 hashes and verification;
+  tampering/rollback tests. This is local tamper evidence, not external notarization.
+- Environment-configured bearer credentials and viewer/analyst/admin roles;
+  authenticated analysts required for persistent dataset/case changes. Anonymous
+  access is loopback-only and cannot persist analyst changes. No real secret was
+  configured and no existing Python environment/security settings were changed.
+- Bounded per-process rate limits, request IDs, no-store/nosniff response headers,
+  safe validation/error responses, operational counters and route-template logging
+  excluding tokens, bodies and transaction/entity values. CORS allows bearer headers.
+- Local setup, limits, persistence, privacy, methods, deployment boundaries and
+  unsupported features documented in docs/INVESTIGATION_WORKSPACE.md.
+
+## Final current verification
+
+- `python -B -m pytest --without-torch -p no:cacheprovider
+  --junitxml=reports/generated/development_20261123T212703Z/final.xml -q`:
+  **127 passed, 0 failed, 0 errors, 0 skipped; 5 deselected**, 104.350 seconds.
+  Two neural-only test modules intentionally not collected. Import guard prevents
+  an accidental actual torch import in this mode. This is not a neural regression.
+- Current test counts: evaluation 14; ingestion 14; intelligence 5; investigation
+  store 3; platform API/access 8; explanations 1. Remaining 82 passing cases are
+  existing independent regressions, including 31 disk adapter and 9 cache/resource tests.
+- Earlier application/API/store run: **14 passed**, 28.602 seconds. Intermediate
+  integration run: **36 passed, 1 failed** due to an over-strict float64 tolerance
+  applied to float32 linear contributions. Corrected to float32 tolerance; final
+  suite passes. The failed XML is preserved as integration_failure.xml.
+- `npm.cmd run build`: **passed** (TypeScript and Vite, 597 modules; final Vite build
+  6.09 seconds). Existing-size bundle warning: ~615 kB minified JS exceeds 500 kB.
+  No npm install, dependency or lockfile changes. Plain npm.ps1 was blocked by the
+  existing PowerShell policy; normal npm.cmd worked without any policy change.
+- Python AST parse of src/ and tests/, and `git diff --check`: passed.
+- Preservation: **125 protected files verified byte-identical**, including raw data,
+  saved artifacts, old registry entries, baseline manifest, configs, dependency files
+  and user untracked files. Separate full frozen-plan verification passed for all
+  ID arrays, membership, feature list and source CSV. No IEEE-CIS preparation ran.
+- Existing two warnings retained: Starlette/httpx deprecation and convergence on a
+  tiny synthetic SGD API fixture. No dependency repairs were attempted.
+- Browser skill connection returned **no browser available**, confirmed by empty
+  browser discovery. No browser end-to-end or visual-layout result is claimed.
+  Backend integration and frontend compilation are verified independently.
+
+## Current classification and remaining work
+
+| Workstream | Current classification | What remains |
+|---|---|---|
+| Phase 1 independent diagnostics | COMPLETE AND VERIFIED | Frozen policies and valid-input metrics preserved; real model improvement is separate. |
+| Phase 1 fair real comparison / improved neural models | BLOCKED | SAC, real preparation resources and separately reviewed research studies; no new model results. |
+| Phase 2 retrospective intelligence | COMPLETE AND VERIFIED | Synthetic PSI/KS/novelty/activity/reference-anomaly functionality; no measured emerging-fraud advantage or concept-drift claim. |
+| Phase 2 advanced anomaly/graph studies | BLOCKED / NOT IMPLEMENTED | Isolation Forest native extension blocked; autoencoder and graph anomaly research absent. |
+| Phase 3 generic/IEEE canonical ingestion | COMPLETE AND VERIFIED | Timestamp origin must be supplied for IEEE elapsed times; no relationships invented. |
+| Phase 3 specialized adapters | PARTIALLY IMPLEMENTED | Bank/crypto mapping infrastructure only; Elliptic and IBM AML rejected pending dedicated semantics/tests. |
+| Phase 4 investigation platform | IMPLEMENTED BUT NOT FULLY VERIFIED | Backend workflows tested and React builds; browser QA absent. Case/evaluation exports, validated suspicious clusters, neural explanations and richer time charts remain. |
+| Phase 5 local engineering | IMPLEMENTED BUT NOT FULLY VERIFIED | Auth/roles/rate limits/audit/API integration tested; no penetration test, tenant isolation, encryption/retention policy, reverse-proxy deployment or cloud/container validation. |
+
+Do not mark the research project complete. Historical holdout exposure, anonymous
+feature timing assumptions, proxy identities and unexecuted fair comparisons remain
+limitations. Both the PyTorch and sklearn tree-extension Application Control blocks
+are preserved; no bypass, repair, Ubuntu/WSL setup or environment modification occurred.
+
+## Delivered file inventory
+
+Created: evaluation.py, experiments/numeric_preprocessing.py, intelligence.py,
+ingestion.py, investigation.py, access.py, platform_api.py (under src/fraudshift/);
+frontend/src/InvestigationWorkspace.tsx; tests/test_evaluation.py,
+test_intelligence.py, test_ingestion.py, test_investigation.py, test_platform_api.py,
+test_explanations.py; this status file and docs/INVESTIGATION_WORKSPACE.md.
+
+Modified: src/fraudshift/experiments/fair_runner.py (report/preprocessing extraction
+only), src/fraudshift/api.py, src/fraudshift/scoring.py, tests/conftest.py,
+tests/test_disk_adapter.py (import location only), frontend/src/App.tsx,
+frontend/src/lib/api.ts, frontend/src/index.css, README.md and .env.example.
+
+Historical PROJECT_STATUS.md remains unchanged. Test receipts and protection snapshots
+are local Git-ignored reports/generated/development_20261123T212703Z/ artifacts.

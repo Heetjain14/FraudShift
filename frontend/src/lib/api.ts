@@ -1,14 +1,24 @@
 import type { ModelMetadata, ModelStatus, Reports, ScoringResult } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+let sessionToken = ''
+export function setSessionToken(token: string) { sessionToken = token }
+export async function downloadDataset(path: string) {
+  const response = await fetch(`${API_BASE}${path}`, { headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {} })
+  if (!response.ok) throw new Error(`Export failed (${response.status})`)
+  return response.blob()
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, init)
+  const headers = new Headers(init?.headers)
+  if (sessionToken) headers.set('Authorization', `Bearer ${sessionToken}`)
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers })
   if (!response.ok) {
     let message = `Request failed (${response.status})`
     try {
       const payload = await response.json()
-      message = payload.detail || message
+      message = typeof payload.detail === 'string' ? payload.detail : Array.isArray(payload.detail)
+        ? payload.detail.map((item: { msg?: string }) => item.msg || 'Invalid input').join('; ') : message
     } catch {
       // Keep the useful status message when an error response is not JSON.
     }
@@ -29,4 +39,4 @@ export const api = {
   },
 }
 
-export { API_BASE }
+export { API_BASE, request }

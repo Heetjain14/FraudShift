@@ -4,13 +4,15 @@ import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { api } from './lib/api'
+import InvestigationWorkspace from './InvestigationWorkspace'
 import type { CommonReport, ModelMetadata, ModelStatus, Reports, ScoringResult } from './lib/types'
 
-type Page = 'overview' | 'scoring' | 'graph' | 'lab' | 'methodology'
+type Page = 'overview' | 'scoring' | 'graph' | 'lab' | 'methodology' | 'investigation'
 
 const navigation: Array<{ id: Page; label: string; icon: string }> = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
   { id: 'scoring', label: 'Transaction scoring', icon: 'scan' },
+  { id: 'investigation', label: 'Investigation workspace', icon: 'book' },
   { id: 'graph', label: 'Graph intelligence', icon: 'nodes' },
   { id: 'lab', label: 'Model lab', icon: 'chart' },
   { id: 'methodology', label: 'Methodology', icon: 'book' },
@@ -65,6 +67,7 @@ function App() {
   const [booting, setBooting] = useState(true)
   const [apiError, setApiError] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
+  const [accessRevision, setAccessRevision] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -76,7 +79,7 @@ function App() {
       .catch((error: Error) => { if (active) setApiError(error.message) })
       .finally(() => { if (active) setBooting(false) })
     return () => { active = false }
-  }, [])
+  }, [accessRevision])
 
   const common = reports?.common_holdout ?? null
   const title = navigation.find((item) => item.id === page)?.label ?? 'Overview'
@@ -124,6 +127,7 @@ function App() {
               <>
                 {page === 'overview' && <Overview report={common} models={models} status={health} onNavigate={setPage} />}
                 {page === 'scoring' && <ScoringPage models={models} />}
+                {page === 'investigation' && <InvestigationWorkspace onAccessChanged={() => setAccessRevision(v => v + 1)} />}
                 {page === 'graph' && <GraphPage metadata={models.graphsage} />}
                 {page === 'lab' && <ModelLab reports={reports} models={models} />}
                 {page === 'methodology' && <Methodology report={common} />}

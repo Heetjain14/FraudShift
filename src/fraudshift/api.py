@@ -241,12 +241,22 @@ class InferenceService:
         except (OSError, ValueError, json.JSONDecodeError) as error:
             raise RuntimeError("Saved evaluation reports are missing or invalid.") from error
 
+    def explain_sgd(self, frame: pd.DataFrame):
+        from fraudshift.scoring import linear_explanations
+        self.initialize()
+        if 'sgd' not in self._models:
+            raise RuntimeError('Saved SGD model is unavailable.')
+        artifact = self._models['sgd']['artifact']
+        return linear_explanations(frame, artifact['pipeline'], artifact['feature_columns'])
+
 
 def create_app(
     project_root: Path = PROJECT_ROOT,
     service: InferenceService | None = None,
     max_upload_bytes: int = MAX_UPLOAD_BYTES,
     max_upload_rows: int = MAX_UPLOAD_ROWS,
+    credentials: dict | None = None,
+    requests_per_minute: int = 120,
 ) -> FastAPI:
     inference = service or InferenceService(project_root)
     app = FastAPI(title="FraudShift API", version="0.1.0")
@@ -263,7 +273,7 @@ def create_app(
         allow_origins=origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     def get_service() -> InferenceService:
@@ -325,6 +335,11 @@ def create_app(
             "note": "Scores are offline research outputs and require investigator review.",
         }
 
+    from fraudshift.access import install_access_controls
+    from fraudshift.platform_api import attach_platform
+
+    install_access_controls(app, credentials=credentials, requests_per_minute=requests_per_minute)
+    attach_platform(app, project_root, inference, max_upload_bytes, max_upload_rows)
     return app
 
 

@@ -148,3 +148,25 @@ Original v0.1 results are preserved and registered, not re-run. See `PROJECT_STA
 `docs/baseline/BASELINE_REPORT_v0.1.md` and `python -m fraudshift.experiments --help`.
 Verify local artifacts against the baseline manifest with
 `python -m fraudshift.experiments manifest-verify`.
+
+## Investigation workspace (2026-11-24)
+
+The existing React application now includes **Investigation workspace**: canonical
+CSV mapping, stored transaction search/details, entity history, reference-window
+PSI/KS monitoring, independent robust anomaly scores, cases and audited analyst
+feedback. It runs without importing PyTorch. Original IEEE-CIS models, frozen
+experiments and historical reports are preserved. See
+[local investigation setup](docs/INVESTIGATION_WORKSPACE.md) and the current
+[completion status](PROJECT_COMPLETION_STATUS.md) for verified work and blockers.
+
+Run the independent test suite without attempting the blocked neural DLL:
+
+```powershell
+$env:PYTHONPATH = 'src'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+.\.venv\Scripts\python.exe -B -m pytest --without-torch -p no:cacheprovider
+```
+
+This excludes neural-only test modules and explicitly deselects runtime-dependent
+cases; it is not a full neural regression result. No dependency installation or
+security-policy change is needed for the independent features.

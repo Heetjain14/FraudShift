@@ -2,6 +2,26 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
+import importlib.abc
+import sys
+
+
+class _NoTorch(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'torch' or fullname.startswith('torch.'):
+            raise ImportError('PyTorch runtime deliberately disabled by --without-torch; no DLL import attempted.')
+
+
+def pytest_configure(config):
+    if config.getoption('--without-torch'):
+        config._fraudshift_no_torch = _NoTorch()
+        sys.meta_path.insert(0, config._fraudshift_no_torch)
+
+
+def pytest_unconfigure(config):
+    guard = getattr(config, '_fraudshift_no_torch', None)
+    if guard in sys.meta_path:
+        sys.meta_path.remove(guard)
 
 
 def pytest_addoption(parser):
