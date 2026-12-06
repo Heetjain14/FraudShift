@@ -129,3 +129,25 @@ def test_export_neutralizes_spreadsheet_formulas(tmp_path):
 def test_invalid_token_configuration_fails_closed(tmp_path):
     with pytest.raises(ValueError): create_app(tmp_path, service=Stub(), credentials={'short': {'actor': 'x', 'role': 'analyst'}})
     with pytest.raises(ValueError): create_app(tmp_path, service=Stub(), credentials={TOKEN: {'actor': 'x', 'role': 'superuser'}})
+
+
+@pytest.mark.parametrize('failure', ['authentication', 'authorization', 'rate_limit'])
+def test_browser_can_read_access_control_errors(tmp_path, failure):
+    origin = 'http://127.0.0.1:5173'
+    c = client(tmp_path, requests_per_minute=1 if failure == 'rate_limit' else 120)
+    headers = {'Origin': origin, **auth('invalid' if failure == 'authentication' else VIEWER)}
+    if failure == 'rate_limit':
+        assert c.get('/api/investigation/schema', headers=headers).status_code == 200
+    response = (c.post('/api/investigation/cases', json={'title': 'denied'}, headers=headers)
+                if failure == 'authorization' else c.get('/api/investigation/schema', headers=headers))
+    assert response.status_code == {'authentication': 401, 'authorization': 403, 'rate_limit': 429}[failure]
+    assert response.headers.get('access-control-allow-origin') == origin
+    assert response.headers.get('x-request-id')
+    assert response.json()['detail']
+
+
+def test_disallowed_origin_does_not_get_cors_access(tmp_path):
+    response = client(tmp_path).get('/api/investigation/schema', headers={
+        'Origin': 'https://untrusted.invalid', **auth('invalid')})
+    assert response.status_code == 401
+    assert 'access-control-allow-origin' not in response.headers

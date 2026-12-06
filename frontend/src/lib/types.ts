@@ -34,6 +34,7 @@ export type Reports = {
 
 export type ModelMetadata = {
   available: boolean
+  runtime_state?: 'loaded' | 'unverified' | 'unavailable'
   message?: string
   threshold?: number
   feature_count?: number
@@ -54,7 +55,7 @@ export type ModelMetadata = {
 
 export type ModelStatus = {
   status: 'ok' | 'degraded'
-  models: Record<string, { available: boolean; message: string }>
+  models: Record<string, { available: boolean; message: string; runtime_state?: 'loaded' | 'unverified' | 'unavailable' }>
 }
 
 export type ScoringResult = {

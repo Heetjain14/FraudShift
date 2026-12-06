@@ -230,3 +230,61 @@ dataset adapters and production security/deployment validation. Existing stages 
 passed their independent tests in the current full suite; their broader research,
 browser and deployment limitations above remain. Neural execution and real-data
 research remain blocked/unverified; no model improvement or project completion claimed.
+
+## Running application audit and fixes (2026-12-06)
+
+Starting from 9b05585, inspected all five phases and exercised the existing React +
+FastAPI application. Full file-level feature classifications and reproducible checks
+are in [docs/APPLICATION_VERIFICATION.md](docs/APPLICATION_VERIFICATION.md). This
+section is the latest verification evidence, superseding earlier test counts.
+
+- **Live HTTP: 53 passed, 0 failed**. Uvicorn served the actual app on loopback 8000,
+  using the real saved SGD checkpoint and historical reports. Synthetic imports
+  and cases went to a unique check-only database; no existing workspace was changed.
+- Verified actual SGD probabilities and exact-ID output, saved linear explanation
+  reconstruction, CSV inspection/mapping/import/invalid-value handling, search,
+  strictly earlier entity context, entity history, transaction export, synthetic
+  PSI/novelty/MAD anomaly outputs, case assignments/notes/status/feedback, persistence,
+  audit verification, auth/role errors, monitoring counters and security headers.
+- **React starts**: Vite ready on 127.0.0.1:5173. Entry HTML/transformed module and
+  frontend API module served over HTTP; backend default matches, CORS preflight passes.
+  **Frontend build passed**: TypeScript/Vite, 597 modules, 2.20 seconds; existing
+  ~615 kB bundle warning remains. No dependency change.
+- **Browser testing blocked**: browser selection returned “No browser is available”;
+  documented discovery returned []. No rendered UI, chart/dashboard layout, browser
+  CSV selection/clicks or browser-executed frontend/backend communication was tested.
+  HTTP delivery/CORS/build checks are separate evidence and do not verify those UI flows.
+- Fixed a reproduced CORS middleware-order bug: 401/429 early responses now carry
+  headers for allowed frontend origins so React can read their errors. Regression
+  tests cover 401/403/429 and reject untrusted origins. Before fix: 2 failed / 2 passed.
+- Fixed misleading model-readiness reporting: metadata-only neural checkpoints now
+  have runtime_state=unverified, distinct from loaded/unavailable. The existing React
+  overview counts loaded models and labels unverified runtimes. No PyTorch probe.
+- **Final regression: 143 passed, 0 failed, 0 errors, 0 skipped**, 49.680 seconds;
+  5 runtime tests deselected and 2 neural-only modules excluded with --without-torch.
+  Six new regression cases cover CORS and runtime status. Two existing warnings remain.
+  One intermediate failure was an old exact-dict assertion missing the new status
+  field; it was updated and the complete suite rerun successfully.
+- Final live receipt: reports/generated/live_application_20261206T162303Z-4f1561/result.json.
+  Final JUnit: reports/generated/live_application_verified_20261206.xml. Intermediate
+  successful/failed receipts are preserved. Live helper: scripts/verify_live_application.py.
+- Preservation: **133 protected file hashes unchanged**, including datasets, models,
+  historical experiment records, frozen policies/IDs and untracked user files.
+  **16/16 baseline hashes**, full frozen-plan load verification and original baseline
+  tag checks passed. Changed Python AST parse and git diff --check passed.
+
+Phase classification: (1) partially implemented overall: independent diagnostics,
+saved SGD and report delivery tested; real fair neural comparison absent/unverified.
+(2) drift/novelty/reference anomaly implemented and tested on synthetic data; advanced
+anomaly research missing. (3) canonical generic/IEEE mapping implemented and tested;
+specialized universal dataset semantics partial. (4) backend investigation implemented
+and tested; React interactions implemented but not tested; case/evaluation exports
+and neural explanations missing. (5) local controls implemented and tested; production
+deployment/security partial. Detailed per-feature evidence is in the linked report.
+
+Remaining blockers: no connected browser; neural runtime remains blocked/unverified;
+real-data fair-comparison work remains unexecuted. Next steps are connected-browser
+interaction/layout QA, followed by the previously listed missing exports/adapters and
+production safeguards. No real-world fraud performance, deployment readiness or
+research completion is claimed. No real-data preparation/training/experiments,
+environment changes, Windows security changes or historical artifact edits occurred.

@@ -67,22 +67,25 @@ class InferenceService:
     def _try_prepare_metadata(self, name: str, loader: Any) -> None:
         try:
             self._model_metadata[name] = loader()
-            self._status[name] = {"available": True, "message": "Ready"}
+            self._status[name] = {"available": True, "runtime_state": "unverified",
+                                  "message": "Checkpoint metadata available; runtime not verified."}
         except Exception as error:  # Status is safe; details stay in server logs.
             print(f"FraudShift could not read {name} metadata: {type(error).__name__}", file=sys.stderr)
             self._status[name] = {
                 "available": False,
+                "runtime_state": "unavailable",
                 "message": "Saved model could not be loaded. Check local artifacts and dependency versions.",
             }
 
     def _try_load(self, name: str, loader: Any) -> None:
         try:
             self._models[name] = loader()
-            self._status[name] = {"available": True, "message": "Ready"}
+            self._status[name] = {"available": True, "runtime_state": "loaded", "message": "Loaded"}
         except Exception as error:  # Status is safe; details stay in server logs.
             print(f"FraudShift could not load {name}: {type(error).__name__}", file=sys.stderr)
             self._status[name] = {
                 "available": False,
+                "runtime_state": "unavailable",
                 "message": (
                     PYTORCH_APPLICATION_CONTROL_MESSAGE
                     if name in {"mlp", "graphsage"}
@@ -188,16 +191,17 @@ class InferenceService:
             artifact = loaded["artifact"]
             results["sgd"] = {
                 "available": True,
+                "runtime_state": self._status['sgd']['runtime_state'],
                 "threshold": float(artifact.get("threshold", artifact.get("decision_threshold"))),
                 "feature_count": len(artifact.get("feature_columns", [])),
                 "required_columns": artifact.get("feature_columns", []),
             }
         for name in ("mlp", "graphsage"):
             if self._status[name]["available"]:
-                results[name] = {"available": True, **self._model_metadata[name]}
+                results[name] = {**self._status[name], **self._model_metadata[name]}
         for name, state in self._status.items():
             if name not in results:
-                results[name] = {"available": False, "message": state["message"]}
+                results[name] = dict(state)
         return results
 
     def score(self, model_name: str, frame: pd.DataFrame) -> tuple[pd.DataFrame, float]:
@@ -268,14 +272,6 @@ def create_app(
         ).split(",")
         if origin.strip()
     ]
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Authorization"],
-    )
-
     def get_service() -> InferenceService:
         return inference
 
@@ -340,6 +336,15 @@ def create_app(
 
     install_access_controls(app, credentials=credentials, requests_per_minute=requests_per_minute)
     attach_platform(app, project_root, inference, max_upload_bytes, max_upload_rows)
+    # Wrap the access guard too, so allowed frontend origins can read its early
+    # 401/429 responses. Authentication and the origin allowlist are unchanged.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
     return app
 
 

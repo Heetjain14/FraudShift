@@ -163,7 +163,7 @@ function Overview({ report, models, status, onNavigate }: { report: CommonReport
     AP: value.average_precision,
     'ROC-AUC': value.roc_auc,
   })), [report])
-  const readyCount = Object.values(status?.models ?? {}).filter((item) => item.available).length
+  const readyCount = Object.values(status?.models ?? {}).filter((item) => item.runtime_state === 'loaded').length
   return <>
     <PageHeading eyebrow="PAYMENT RISK · RESEARCH WORKSPACE" title="Behavior-aware risk, in context." text="Explore temporal model evaluations and score transaction files against saved FraudShift checkpoints." action={<span className="offline-pill"><span className="status-dot dot-live" />OFFLINE EVALUATION</span>} />
     <div className="hero-banner">
@@ -177,7 +177,7 @@ function Overview({ report, models, status, onNavigate }: { report: CommonReport
       <StatCard label="Final holdout" value={number(report.holdout.rows)} detail="Labelled training rows" icon="grid" color="blue" />
       <StatCard label="Fraud examples" value={number(report.holdout.fraud_rows)} detail="In shared chronological holdout" icon="alert" color="rose" />
       <StatCard label="Transaction time" value={`${number(report.holdout.time_min)}–${number(report.holdout.time_max)}`} detail="TransactionDT evaluation window" icon="pulse" color="teal" compact />
-      <StatCard label="Saved models ready" value={`${readyCount} / 3`} detail="Loaded in local Python process" icon="shield" color="violet" />
+      <StatCard label="Saved models loaded" value={`${readyCount} / 3`} detail="Loaded in local Python process" icon="shield" color="violet" />
     </div> : <div className="notice notice-warn"><Icon name="alert"/><span>Common-holdout report is unavailable. No evaluation metrics are being substituted.</span></div>}
 
     <div className="content-grid overview-grid">
@@ -188,8 +188,8 @@ function Overview({ report, models, status, onNavigate }: { report: CommonReport
         <div className="chart-foot"><span><Icon name="lock" size={14}/> Offline labelled-training evaluation</span><span>Not production monitoring</span></div>
       </Panel>
       <Panel className="model-status-panel"><SectionTitle label="Model availability" aside="LOCAL ARTIFACTS"/><div className="model-status-list">
-        {Object.entries(modelNames).map(([key, name]) => <div className="model-status-row" key={key}><div className={`model-mini-icon model-${key}`}><Icon name={key === 'graphsage' ? 'nodes' : key === 'mlp' ? 'pulse' : 'chart'} size={16}/></div><div className="model-status-copy"><strong>{name}</strong><span>{models[key]?.available ? `${number(models[key].feature_count)} input features` : models[key]?.message ?? 'Artifact unavailable'}</span></div><span className={`availability ${models[key]?.available ? 'available' : 'unavailable'}`}><i/>{models[key]?.available ? 'Ready' : 'Missing'}</span></div>)}
-      </div><div className="panel-callout"><Icon name="shield" size={16}/><p>Available means a saved artifact loaded successfully. It does not indicate production readiness.</p></div></Panel>
+        {Object.entries(modelNames).map(([key, name]) => <div className="model-status-row" key={key}><div className={`model-mini-icon model-${key}`}><Icon name={key === 'graphsage' ? 'nodes' : key === 'mlp' ? 'pulse' : 'chart'} size={16}/></div><div className="model-status-copy"><strong>{name}</strong><span>{models[key]?.available ? `${number(models[key].feature_count)} input features` : models[key]?.message ?? 'Artifact unavailable'}</span></div><span className={`availability ${models[key]?.available ? 'available' : 'unavailable'}`}><i/>{models[key]?.runtime_state === 'loaded' ? 'Loaded' : models[key]?.available ? 'Runtime unverified' : 'Unavailable'}</span></div>)}
+      </div><div className="panel-callout"><Icon name="shield" size={16}/><p>Checkpoint metadata does not verify model execution. Loaded models and unverified neural runtimes are distinguished above.</p></div></Panel>
     </div>
     {report && <div className="note-strip"><Icon name="alert" size={17}/><p><strong>Interpret results with care.</strong> SGD and MLP were trained on a deterministic sample; GraphSAGE used all eligible labelled training rows. This comparison does not establish GNN superiority.</p><button onClick={() => onNavigate('lab')}>View evaluation limits <Icon name="arrow" size={14}/></button></div>}
   </>
@@ -249,7 +249,7 @@ function ScoringPage({ models }: { models: Record<string, ModelMetadata> }) {
   return <>
     <PageHeading eyebrow="BATCH INVESTIGATION" title="Transaction scoring" text="Send a CSV to the local Python inference service. Model thresholds are loaded from saved artifacts and are never tuned here." action={<span className="offline-pill"><Icon name="lock" size={14}/> LOCAL INFERENCE</span>} />
     <div className="scoring-layout">
-      <Panel className="score-form-panel"><div className="form-step"><span>01</span><div><h2>Select a model</h2><p>Only checkpoints that loaded in the backend are available.</p></div></div>
+      <Panel className="score-form-panel"><div className="form-step"><span>01</span><div><h2>Select a model</h2><p>Saved checkpoints are listed below. Neural runtime remains unverified until a scoring request; it may be blocked by Windows Application Control.</p></div></div>
         <div className="model-picker">{available.map((key) => <button key={key} onClick={() => { setSelected(key); setResult(null); setError('') }} className={`model-choice ${selected === key ? 'choice-selected' : ''}`}><span className={`choice-icon model-${key}`}><Icon name={key === 'graphsage' ? 'nodes' : key === 'mlp' ? 'pulse' : 'chart'} size={16}/></span><span><strong>{modelNames[key]}</strong><small>{models[key]?.feature_count ?? 0} trained inputs</small></span><span className="radio-dot"/></button>)}</div>
         {!available.length && <div className="notice notice-warn"><Icon name="alert"/>No model artifacts are available for scoring.</div>}
         <div className="form-divider"/>

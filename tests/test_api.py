@@ -51,6 +51,36 @@ def test_api_health_reports_and_comparison_separation(tmp_path):
     assert reports["original_evaluations"]["sgd"]["splits"]["test"]["rows"] == 10
 
 
+def test_metadata_does_not_claim_neural_runtime_loaded(tmp_path):
+    class MetadataOnlyService(InferenceService):
+        def _load_sgd(self, directory):
+            return {'artifact': {'decision_threshold': .5, 'feature_columns': ['amount']}}
+        def _load_mlp_metadata(self, directory):
+            return {'threshold': .5, 'required_columns': ['amount']}
+        def _load_gnn_metadata(self, directory):
+            return {'threshold': .5, 'required_columns': ['amount']}
+        def _load_mlp(self, directory):
+            raise AssertionError('Metadata must never probe a neural runtime.')
+        _load_gnn = _load_mlp
+    service = MetadataOnlyService(tmp_path)
+    health, models = service.health(), service.metadata()
+    assert health['models']['sgd']['runtime_state'] == models['sgd']['runtime_state'] == 'loaded'
+    for key in ('mlp', 'graphsage'):
+        assert models[key]['available'] is True  # Preserved metadata-availability contract.
+        assert models[key]['runtime_state'] == health['models'][key]['runtime_state'] == 'unverified'
+        assert 'not verified' in health['models'][key]['message']
+    assert service._attempted == {'sgd'}
+
+
+def test_failed_runtime_is_reported_unavailable(tmp_path):
+    service = InferenceService(tmp_path)
+    def unavailable():
+        raise RuntimeError('Synthetic failure; no actual runtime import.')
+    service._try_load('mlp', unavailable)
+    assert service._status['mlp']['runtime_state'] == 'unavailable'
+    assert service._status['mlp']['available'] is False
+
+
 def test_api_scores_csv_and_returns_threshold_alerts(tmp_path):
     client = make_client(tmp_path)
 
@@ -248,4 +278,5 @@ def test_graphsage_blocked_by_application_control_returns_503(tmp_path, monkeypa
     assert response.status_code == 503
     assert response.json()["detail"] == PYTORCH_APPLICATION_CONTROL_MESSAGE
     status = client.get("/api/models").json()["models"]["graphsage"]
-    assert status == {"available": False, "message": PYTORCH_APPLICATION_CONTROL_MESSAGE}
+    assert status == {"available": False, "runtime_state": "unavailable",
+                      "message": PYTORCH_APPLICATION_CONTROL_MESSAGE}
