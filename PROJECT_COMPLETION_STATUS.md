@@ -1,6 +1,6 @@
 # FraudShift completion status
 
-Updated 2026-11-24 (Asia/Calcutta). This is the current status; PROJECT_STATUS.md
+Updated 2026-12-06 (Asia/Calcutta). This is the current status; PROJECT_STATUS.md
 and prior reports retain historical evidence. No model superiority is established.
 
 ## Implementation audit before development
@@ -189,3 +189,44 @@ frontend/src/lib/api.ts, frontend/src/index.css, README.md and .env.example.
 
 Historical PROJECT_STATUS.md remains unchanged. Test receipts and protection snapshots
 are local Git-ignored reports/generated/development_20261123T212703Z/ artifacts.
+
+## Continuation: evaluation alignment hardening (2026-12-06)
+
+Inspection found stages 1–5 already committed as 58ba83c, ebbad5a and 2657b99.
+Their implementation was retained, not rebuilt. This continuation completed an
+additional stage-1 validation increment in evaluation.py and test_evaluation.py:
+
+- Reject duplicate column names before indexing; reject colliding diagnostic roles.
+- Reject boolean IDs (which otherwise compare equal to numeric 0/1), boolean times,
+  missing/nonfinite prediction times and incompatible timestamp domains before joins.
+- Require consistent numeric/datetime and naive/timezone-aware domains across all
+  three tables. Equivalent timezone-aware instants remain accepted. No implicit
+  conversion of elapsed times to dates or selection of timezone origins occurs.
+- Existing exact ID-set, per-ID timestamp, chronological separation, tied-time slices,
+  single-class handling and fixed-threshold reporting remain unchanged.
+
+Executed verification using the existing Windows environment:
+
+- Focused evaluation suite: **24 passed, 0 failed** (10 new regression cases).
+- Full independent suite: **137 passed, 0 failed, 0 errors, 0 skipped**, 46.177 seconds;
+  5 neural-runtime cases deselected and 2 neural-only modules excluded by the existing
+  --without-torch mode. PyTorch imports are actively blocked in this mode.
+- Receipt: reports/generated/evaluation_alignment_20261206.xml. Two existing warnings
+  remain (Starlette/httpx deprecation and convergence in a tiny synthetic SGD fixture).
+- **122 protected files** matched the prior protection snapshot, including raw data,
+  artifacts, historical run records, frozen IDs, configurations and untracked user
+  files. All **16 baseline manifest hashes** passed. Full load_plan verification of
+  frozen membership/IDs/schema passed; frozen manifest SHA remains
+  4abb4f46655218dbb4764bc5baf2eef7adc759001d3258ad85d5e101e559741f.
+- Preservation receipt: reports/generated/evaluation_alignment_preservation_20261206.json.
+  Baseline tag object and target remain 7b434b7 and c0b6f4e. git diff --check passed.
+
+No frontend changes were needed for this increment; no browser or frontend build
+result is claimed for this run. No IEEE-CIS preparation, experiment execution or
+training ran. No dependency, security, frozen-policy or historical artifact change.
+
+Remaining work: browser interaction/layout QA, case/evaluation exports, dedicated
+dataset adapters and production security/deployment validation. Existing stages 2–5
+passed their independent tests in the current full suite; their broader research,
+browser and deployment limitations above remain. Neural execution and real-data
+research remain blocked/unverified; no model improvement or project completion claimed.

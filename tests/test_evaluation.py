@@ -62,3 +62,38 @@ def test_reports_do_not_select_threshold_or_mutate_inputs():
 @pytest.mark.parametrize('bad', [np.nan, np.inf, -1, 2])
 def test_invalid_threshold(bad):
     with pytest.raises(ValueError): evaluation_metrics([0, 1], [.1, .9], bad)
+
+
+@pytest.mark.parametrize('table_index', [0, 1, 2])
+def test_duplicate_columns_rejected_before_join(table_index):
+    frames = list(tables())
+    frames[table_index] = pd.concat([frames[table_index], frames[table_index][['TransactionID']]], axis=1)
+    with pytest.raises(ValueError, match='unique column'):
+        temporal_diagnostics(*frames)
+
+
+@pytest.mark.parametrize('kind', ['boolean_id', 'boolean_time', 'mixed_domain', 'naive_aware', 'prediction_nan'])
+def test_ambiguous_alignment_domains_rejected(kind):
+    ref, current, pred = tables()
+    if kind == 'boolean_id': ref['TransactionID'] = [False, True]
+    if kind == 'boolean_time': ref['TransactionDT'] = [False, True]
+    if kind == 'mixed_domain': pred['TransactionDT'] = pd.to_datetime(pred.TransactionDT, unit='s', utc=True)
+    if kind == 'naive_aware':
+        ref['TransactionDT'] = pd.to_datetime(ref.TransactionDT, unit='s')
+        for frame in (current, pred):
+            frame['TransactionDT'] = pd.to_datetime(frame.TransactionDT, unit='s', utc=True)
+    if kind == 'prediction_nan': pred.loc[0, 'TransactionDT'] = np.nan
+    with pytest.raises(ValueError): temporal_diagnostics(ref, current, pred)
+
+
+def test_equivalent_timezone_instants_align_without_mutation():
+    ref, current, pred = tables()
+    for frame in (ref, current, pred):
+        frame['TransactionDT'] = pd.to_datetime(frame.TransactionDT, unit='s', utc=True)
+    pred['TransactionDT'] = pred.TransactionDT.dt.tz_convert('Asia/Calcutta')
+    assert temporal_diagnostics(ref, current, pred)['overall']['rows'] == 4
+
+
+def test_column_role_collision_rejected():
+    with pytest.raises(ValueError, match='distinct names'):
+        temporal_diagnostics(*tables(), entity_column='TransactionID')

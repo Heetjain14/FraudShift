@@ -8,6 +8,28 @@ from sklearn.metrics import confusion_matrix
 from fraudshift.baseline import _metrics
 
 
+def _alignment_columns(frame, id_column, time_column):
+    """Reject ambiguous keys before pandas indexing or implicit type coercion."""
+    if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
+        raise ValueError("Input tables must be DataFrames with unique column names.")
+    if not {id_column, time_column}.issubset(frame):
+        raise ValueError("Transaction ID and timestamp columns are required.")
+    ids = frame[id_column]
+    if ids.isna().any() or ids.duplicated().any():
+        raise ValueError("Transaction IDs must be present and unique.")
+    # Boolean IDs compare equal to numeric 0/1 and can silently join the wrong row.
+    if ids.map(lambda value: isinstance(value, (bool, np.bool_))).any():
+        raise ValueError("Boolean transaction IDs are not supported.")
+    times = frame[time_column]
+    numeric = pd.api.types.is_numeric_dtype(times) and not pd.api.types.is_bool_dtype(times)
+    datetime = pd.api.types.is_datetime64_any_dtype(times)
+    if not (numeric or datetime):
+        raise ValueError("Times must be numeric event times or normalized datetimes, not strings or booleans.")
+    if times.isna().any() or (numeric and not np.isfinite(times).all()):
+        raise ValueError("Times must be present and finite.")
+    return ('numeric' if numeric else 'datetime', getattr(times.dtype, 'tz', None) is not None)
+
+
 def evaluation_metrics(labels, scores, threshold):
     """Fixed-threshold reporting, including explicit undefined single-class metrics."""
     labels, scores = np.asarray(labels), np.asarray(scores, dtype=float)
@@ -44,16 +66,15 @@ def temporal_diagnostics(reference, evaluation, predictions, *, threshold=0.5,
     """
     if not isinstance(periods, int) or isinstance(periods, bool) or not 1 <= periods <= 20:
         raise ValueError("periods must be 1..20.")
+    if len({id_column, time_column, entity_column, label_column, 'fraud_score'}) != 5:
+        raise ValueError("Diagnostic column roles must have distinct names.")
+    domains = [_alignment_columns(frame, id_column, time_column)
+               for frame in (reference, evaluation, predictions)]
+    if len(set(domains)) != 1:
+        raise ValueError("Timestamp domains must match; do not mix numeric/datetime or naive/aware times.")
     for frame in (reference, evaluation):
         if frame.empty or not {id_column, time_column, entity_column}.issubset(frame):
             raise ValueError("Nonempty reference/evaluation ID, time and entity columns required.")
-        if frame[id_column].isna().any() or frame[id_column].duplicated().any():
-            raise ValueError("Transaction IDs must be present and unique.")
-        times = frame[time_column]
-        if not (pd.api.types.is_numeric_dtype(times) or pd.api.types.is_datetime64_any_dtype(times)):
-            raise ValueError("Times must be numeric event times or normalized datetimes, not strings.")
-        if times.isna().any() or (pd.api.types.is_numeric_dtype(times) and not np.isfinite(times).all()):
-            raise ValueError("Times must be present and finite.")
     if reference[time_column].max() >= evaluation[time_column].min():
         raise ValueError("Reference must be strictly earlier than evaluation.")
     if reference[id_column].isin(evaluation[id_column]).any():
