@@ -174,8 +174,16 @@ def score_future_rows(frame: pd.DataFrame, model: GraphSAGE, artifact_dir: str |
     edges = np.load(root / "gnn_neighbor_indices.npy", mmap_mode="r")
     keys = np.load(root / "gnn_card1_keys.npy", mmap_mode="r")
     times = np.load(root / "gnn_times.npy", mmap_mode="r")
-    if frame["TransactionDT"].isna().any() or (frame["TransactionDT"] <= times.max()).any():
-        raise ValueError("GNN scoring accepts only timestamped rows strictly after saved graph context.")
+    if frame["TransactionDT"].isna().any():
+        raise ValueError("GNN scoring requires finite TransactionDT values; relative elapsed timestamps must retain their numeric values.")
+    incoming_min = float(pd.to_numeric(frame["TransactionDT"], errors="raise").min())
+    context_max = float(times.max())
+    if (frame["TransactionDT"] <= context_max).any():
+        raise ValueError(
+            "GNN scoring accepts only timestamped rows strictly after saved graph context "
+            f"(incoming minimum {incoming_min:g}; saved context maximum {context_max:g}). "
+            "Use a later chronological window or a model artifact trained for this timestamp domain."
+        )
     absent = [key for key in required if key not in frame]
     if absent:
         raise ValueError(f"Input is missing GNN features: {', '.join(absent)}")

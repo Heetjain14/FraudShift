@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -11,20 +11,26 @@ import pandas as pd
 FIELDS = ('transaction_id', 'timestamp', 'amount', 'currency', 'sender_id', 'receiver_id',
           'merchant_id', 'payment_method', 'device_id', 'location', 'transaction_status', 'fraud_label')
 ALIASES = {
-    'transaction_id': ('transaction_id', 'TransactionID', 'txn_id', 'tx_hash'),
-    'timestamp': ('timestamp', 'datetime', 'transaction_time', 'block_timestamp'),
-    'amount': ('amount', 'TransactionAmt', 'transaction_amount', 'value'),
-    'currency': ('currency',), 'sender_id': ('sender_id', 'sender', 'from_address'),
-    'receiver_id': ('receiver_id', 'receiver', 'to_address'), 'merchant_id': ('merchant_id',),
-    'payment_method': ('payment_method',), 'device_id': ('device_id',),
-    'location': ('location',), 'transaction_status': ('transaction_status', 'status'),
+    'transaction_id': ('transaction_id', 'TransactionID', 'txn_id', 'transaction_key', 'tx_hash'),
+    'timestamp': ('timestamp', 'datetime', 'transaction_time', 'created_at', 'block_timestamp'),
+    'amount': ('amount', 'TransactionAmt', 'transaction_amount', 'value', 'amount_paid'),
+    'currency': ('currency', 'currency_code', 'ccy'),
+    'sender_id': ('sender_id', 'sender', 'from_account', 'from_address', 'payer_id'),
+    'receiver_id': ('receiver_id', 'receiver', 'to_account', 'to_address', 'payee_id'),
+    'merchant_id': ('merchant_id', 'merchant', 'merchant_code'),
+    'payment_method': ('payment_method', 'payment_type', 'channel'),
+    'device_id': ('device_id', 'device', 'device_fingerprint'),
+    'location': ('location', 'country', 'region', 'ip_country'),
+    'transaction_status': ('transaction_status', 'status', 'transaction_state'),
     'fraud_label': ('fraud_label', 'isFraud'),
 }
 ADAPTERS = {
     'generic': 'Canonical mapping; entity roles and label meaning must be confirmed by the uploader.',
-    'ieee_cis': 'TransactionDT is elapsed time: explicit timestamp mapping, unit and origin required. card1 is not sender_id.',
+    'ieee_cis': 'TransactionDT is elapsed time: choose relative interpretation and an explicit unit; no calendar origin is fabricated. card1 is not sender_id.',
     'upi_bank': 'Generic mapping for bank-style columns; no account identity inferred.',
     'crypto': 'Explicit address mapping; transaction value units and chain semantics require confirmation.',
+    'banking': 'Generic banking transaction mapping; account roles and label meaning require confirmation.',
+    'fintech': 'Generic fintech transaction mapping; device and merchant roles are never inferred.',
 }
 
 
@@ -34,6 +40,18 @@ class Ingested:
     mapping: dict
     warnings: list[str]
     ignored_columns: list[str]
+    quality: dict = field(default_factory=dict)
+
+
+def inspect_frame(frame):
+    """Return non-destructive schema and data-quality observations for review."""
+    missing = {str(column): int(frame[column].isna().sum()) for column in frame}
+    return {'rows': int(len(frame)), 'columns': list(frame.columns),
+            'types': {str(column): str(frame[column].dtype) for column in frame},
+            'missing': missing,
+            'duplicate_rows': int(frame.duplicated().sum()),
+            'duplicate_transaction_id_rows': int(frame['transaction_id'].duplicated().sum())
+            if 'transaction_id' in frame else None}
 
 
 def read_csv(content: bytes, *, max_bytes=10 * 1024 * 1024, max_rows=10000):
@@ -74,9 +92,12 @@ def suggest_mapping(columns):
 
 
 def normalize(frame, mapping, *, required=('transaction_id', 'timestamp', 'amount'),
-              timezone='UTC', timestamp_unit=None, timestamp_origin=None, adapter='generic'):
+              timezone='UTC', timestamp_unit=None, timestamp_origin=None, adapter='generic',
+              timestamp_interpretation='calendar'):
     if adapter not in ADAPTERS:
         raise ValueError('Unsupported adapter. Elliptic/IBM AML need dedicated semantics and are not implemented.')
+    if timestamp_interpretation not in ('calendar', 'relative'):
+        raise ValueError('Timestamp interpretation must be calendar or relative.')
     if set(mapping) - set(FIELDS) or set(required) - set(FIELDS):
         raise ValueError('Unknown canonical field.')
     if len(set(mapping.values())) != len(mapping):
@@ -108,14 +129,27 @@ def normalize(frame, mapping, *, required=('transaction_id', 'timestamp', 'amoun
     if 'timestamp' in result:
         original = result.timestamp
         try:
-            if timestamp_unit is not None:
-                if timestamp_unit not in ('s', 'ms', 'us', 'ns') or timestamp_origin is None:
-                    raise ValueError('Numeric timestamps require an explicit unit and origin.')
+            if timestamp_interpretation == 'relative':
+                if timestamp_unit not in ('s', 'ms', 'min', 'm', 'minutes', 'us', 'ns'):
+                    raise ValueError('Relative timestamps require a supported numeric unit (s, ms or min).')
+                if timestamp_origin not in (None, ''):
+                    raise ValueError('Relative timestamps must not specify a calendar origin.')
+                values = pd.to_numeric(original, errors='raise')
+                numeric = values.astype(float)
+                if not np.isfinite(numeric.dropna()).all():
+                    raise ValueError('Relative timestamps must be finite numeric values.')
+                # Keep the source elapsed values; the unit is provenance, not a
+                # request to manufacture a calendar date.
+                result['timestamp'] = numeric
+                warnings.append(f'Relative elapsed timestamps preserved as numeric values ({timestamp_unit}); no calendar origin applied.')
+            elif timestamp_unit is not None:
+                if timestamp_unit not in ('s', 'ms', 'us', 'ns') or timestamp_origin in (None, ''):
+                    raise ValueError('Calendar numeric timestamps require an explicit unit and origin.')
                 values = pd.to_numeric(original, errors='raise')
                 result['timestamp'] = pd.to_datetime(values, unit=timestamp_unit, origin=timestamp_origin, utc=True)
             else:
                 if original.dropna().astype(str).str.fullmatch(r'[+-]?\d+(\.\d+)?').any():
-                    raise ValueError('Numeric timestamps require an explicit unit and origin.')
+                    raise ValueError('Numeric timestamps require an interpretation and explicit unit.')
                 parsed = pd.to_datetime(original, errors='raise', format='mixed')
                 if isinstance(parsed.dtype, pd.DatetimeTZDtype):
                     result['timestamp'] = parsed.dt.tz_convert('UTC')
@@ -141,4 +175,6 @@ def normalize(frame, mapping, *, required=('transaction_id', 'timestamp', 'amoun
     if adapter == 'ieee_cis': warnings.append(ADAPTERS[adapter])
     ignored = sorted(set(frame) - set(mapping.values()))
     if ignored: warnings.append('Unmapped columns excluded from persistent storage.')
-    return Ingested(result, dict(mapping), warnings, ignored)
+    quality = inspect_frame(result)
+    quality['duplicate_transaction_id_rows'] = 0
+    return Ingested(result, dict(mapping), warnings, ignored, quality)

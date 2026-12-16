@@ -6,11 +6,14 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
-frontend/node_modules/
+.cache/
+node_modules/
 frontend/dist/
 frontend/.vite/
 frontend/*.tsbuildinfo
 npm-debug.log*
+coverage/
+.coverage
 
 # Local data and generated artifacts
 data/raw/**
@@ -19,16 +22,28 @@ data/processed/
 artifacts/
 checkpoints/
 reports/generated/
+reports/**/*.log
 *.pt
 *.pth
 *.ckpt
+*.joblib
+*.pkl
+*.bin
+*.onnx
+*.h5
+*.hdf5
+*.safetensors
+*.npy
+*.npz
 *.parquet
 *.feather
 
 # Reproducible comparison payloads stay local; registry run.json remains visible.
 /experiments/comparisons/
+/docs/PREPARATION_BENCHMARK_RESULTS.json
+/docs/PREPARATION_COMPACT_BENCHMARK_RESULTS.json
 /experiments/runs/*/model.joblib
-/experiments/runs/*/predictions.csv
+**/predictions.csv
 /experiments/runs/*/alignment.json
 /experiments/runs/*/state.json
 /experiments/runs/*/execution.json
@@ -39,3 +54,23 @@ reports/generated/
 .env.*
 !.env.example
 *.log
+/local/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite3-shm
+*.sqlite3-wal
+*.db-shm
+*.db-wal
+*.tmp
+*.temp
+*.bak
+*.swp
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+/demo_transactions.csv
+/.vscode/

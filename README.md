@@ -1,172 +1,238 @@
 # FraudShift
+### An End-to-End Intelligent Platform for Temporal Fraud Detection and Investigation
 
-FraudShift is a local research and learning project for detecting online-payment fraud under time change and unfamiliar entity values using IEEE-CIS Fraud Detection. It does not include the dataset. Raw files remain under `data/raw/ieee_cis/` and are excluded from Git. All reported model metrics are from labelled training data; competition test data is never treated as labelled evaluation data.
+FraudShift is an end-to-end fraud detection and investigation platform designed to identify suspicious online-payment activity, analyse emerging fraud patterns, and support structured financial investigations as transaction behaviour evolves over time.
+
+Traditional fraud detection systems often rely on historical transaction patterns and previously observed fraud indicators. However, payment ecosystems continuously change. Fraudsters adapt their behaviour, transaction patterns shift, and unfamiliar accounts, devices, merchants, and payment relationships emerge. These changes can make previously learned fraud patterns less effective.
+
+FraudShift addresses this challenge by bringing together **machine learning, temporal graph learning, emerging-fraud intelligence, multi-source transaction ingestion, and an integrated investigation workflow** within one platform.
+
+Rather than treating fraud detection as an isolated prediction task, FraudShift connects the entire process—from transaction data ingestion and risk analysis to suspicious activity investigation, case management, analyst feedback, and auditable records.
+
+## What FraudShift Does
+
+- **Intelligent Fraud Detection:** Uses machine learning models, including SGD, MLP, and GraphSAGE, to analyse transaction behaviour and generate fraud-risk scores.
+- **Temporal Graph Learning:** Models relationships between transactions using historical interaction context to study how suspicious behaviour develops across connected entities over time.
+- **Emerging Fraud Intelligence:** Analyses changes in transaction distributions, behavioural patterns, entity familiarity, and anomaly indicators to highlight potentially emerging risks.
+- **Multi-Source Transaction Ingestion:** Converts supported banking, fintech, UPI-style, IEEE-CIS, and cryptocurrency transaction formats into a common canonical schema for downstream analysis.
+- **Transaction and Entity Investigation:** Provides an investigation workspace to examine transaction details, related activity, entity relationships, risk indicators, and available model explanations.
+- **Case Management:** Enables analysts to create and manage investigation cases, associate transactions, record investigation notes, update case status and priority, and review analyst decisions.
+- **Audit and Reporting:** Maintains structured investigation records and tamper-evident audit history to support traceability and review of important actions.
+
+## End-to-End Workflow
+
+FraudShift connects the major stages of a fraud investigation process:
+
+**Transaction Data → Data Integration → Fraud Risk Scoring → Temporal and Emerging-Risk Analysis → Transaction Investigation → Case Management → Analyst Feedback → Audit and Reporting**
+
+This integrated approach brings predictive analysis and investigation operations together, allowing users to move from raw transaction data to structured investigation records within a single application.
+
+## Application Screenshots
+
+<!-- Add screenshots here -->
+
+## Intended Applications
+
+FraudShift explores challenges relevant to:
+
+- Digital banking and online-payment fraud analysis.
+- Fintech and payment-platform transaction monitoring.
+- UPI and other digital payment ecosystems.
+- Cryptocurrency transaction-risk investigation.
+- Identifying unusual transaction behaviour and unfamiliar entities.
+- Supporting analyst-led fraud investigation and case review.
+- Studying temporal changes in financial transaction networks.
+
+
+## Why this problem matters
+
+Fraud patterns evolve. A useful investigation system must preserve chronological ordering, avoid future-to-past leakage, expose data provenance, distinguish fraud risk from anomaly and drift signals, and let an analyst retain evidence and decisions over time.
+
+Temporal graph learning is useful when trustworthy relationships exist: a later transaction can receive context from earlier related events without allowing future information to flow backward. In the current IEEE-CIS experiment, `card1` is only an anonymized candidate relationship proxy. It is not a verified customer, account, card, or cardholder identity.
+
+## What FraudShift implements
+
+| Capability | Evidence and boundary |
+|---|---|
+| Fraud-risk scoring | Saved SGD inference and scoring API are tested; neural runtime execution remains unverified where Windows controls block PyTorch. |
+| Model research | SGD, MLP and GraphSAGE implementations and historical artifacts are preserved. The historical comparison used different training volumes, so model superiority is not established. |
+| Temporal relationships | Graph construction enforces strictly earlier timestamps, excludes tied-time edges and does not use labels as graph inputs. |
+| Universal ingestion | Canonical schema, generic/IEEE-CIS/UPI/banking/fintech/crypto declarations, explicit mapping, quality checks and calendar/relative timestamps are tested. Ingestion compatibility is not model compatibility. |
+| Emerging intelligence | PSI, KS, Page-Hinkley, novelty, relationship-change and independent anomaly diagnostics are available. They are warnings and diagnostics, not confirmed fraud or proven concept drift. |
+| Investigation | Transaction search, risk explanations, related transactions, entity history, shared workspace context and investigation summary are implemented. |
+| Cases and audit | SQLite-backed cases, priorities/status, assignments, notes, feedback, exports and append-only audit verification are implemented and tested. Analyst feedback never becomes automatic training truth. |
+| Local engineering | Bearer authentication, roles, CORS allowlisting, upload limits, rate limits, structured logging, readiness and SQLite integrity checks are tested. Production/cloud deployment is not verified. |
 
 ## Architecture
 
-- `src/fraudshift/audit.py`: inventories expected CSV files, schema, missingness, labels, timestamps, identifiers, and suspicious feature names. Suspicious-name matches are review warnings, not proof of leakage.
-- `src/fraudshift/baseline.py`: chunked deterministic sampling, chronological split, train-only preprocessing, and class-weighted SGD logistic reference.
-- `src/fraudshift/mlp.py`: compact CPU PyTorch MLP with numeric predictors, training-only median imputation and standardization, and validation-only threshold selection.
-- `src/fraudshift/gnn.py`: full-row, two-layer causal mean GraphSAGE with disk-backed features, CSR history edges, mini-batch neighbor sampling, validation threshold selection, and final chronological holdout evaluation.
-- `src/fraudshift/posthoc.py`: scores already-saved checkpoints to add temporal, calibration, alert-budget, and card1 seen/unseen diagnostics. It does not train or change thresholds.
-- `src/fraudshift/scoring.py`, `app.py`: CSV scoring helpers and Streamlit review interface.
-- `configs/default.yaml`: seed, paths, sample, split, and model settings. `tests/`: synthetic audit, split, leakage, scoring, and model smoke tests.
+```mermaid
+flowchart TD
+  CSV[CSV or IEEE-CIS source] --> ING[Ingestion and explicit mapping]
+  ING --> CAN[Canonical transaction representation]
+  CAN --> PREP[Timestamp, quality and feature preparation]
+  PREP --> MODEL[Compatible model selection]
+  MODEL --> SCORE[Fraud score and explanation]
+  CAN --> INTEL[Drift, novelty and anomaly diagnostics]
+  SCORE --> UI[React investigation workspace]
+  INTEL --> UI
+  UI --> API[FastAPI API and authorization]
+  API --> DB[(SQLite investigation store)]
+  DB --> AUDIT[Append-only audit chain]
+```
 
-The classical baseline and MLP read only `train_transaction.csv` and use a deterministic 1-in-5 sample. The GNN reads all eligible rows from that same labelled transaction file in bounded 10,000-row chunks. All three use chronological splits by distinct `TransactionDT`: 70% train, 15% validation, remainder final holdout; equal timestamps remain together. Preprocessing fits on training rows, thresholds use validation F1, and final-holdout labels are evaluated only after model selection. Competition test files are not read as labels.
+The detailed, source-aligned architecture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-The baseline excludes `TransactionID` and `isFraud`, but retains `TransactionDT`. Its other fields, especially anonymized `C*`, `D*`, and `V*`, require provenance/availability review; the code cannot certify them leakage-free. The MLP uses numeric columns only, which includes numeric-coded fields. Identity data is not joined.
+## Graph learning in plain language
 
-## Windows setup (PowerShell)
+The historical IEEE-CIS graph contains 590,540 labelled transaction nodes, 378 numeric features and 4,398,606 temporal candidate edges. Each later node can receive messages from up to eight strictly earlier transactions sharing the `card1` proxy. Equal timestamps do not connect, and labels are not graph features. The GraphSAGE model uses two mean-aggregation layers followed by a fraud-risk output.
 
-Python 3.10 is recommended. With the supplied local IEEE-CIS files already placed in `data/raw/ieee_cis/`:
+An ordinary feature model scores a transaction from its own prepared columns. GraphSAGE additionally summarizes earlier candidate-neighbour context. That extra context is only meaningful if the relationship proxy represents a defensible relationship; `card1` is not verified identity data.
+
+## Historical model comparison and limitations
+
+The repository preserves historical SGD, MLP and GraphSAGE runs, chronological split artifacts and reports. Those runs used different eligible training volumes, so they are historical evidence rather than a fair superiority claim. No valid fair four-model real-data comparison has completed, no model is claimed to be best, and no real-world fraud-detection performance is claimed.
+
+The current Windows evidence treats saved SGD inference as loaded. MLP and GraphSAGE metadata may be present while neural execution remains unverified. The immutable resource gate and Windows Application Control restrictions are not bypassed.
+
+## Data and provenance
+
+IEEE-CIS source files are not included. Obtain them through the dataset provider and follow the applicable terms: [IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection). Do not publish raw data or extracted samples without confirmed redistribution permission.
+
+The local temporal demonstration generator creates two ignored files under `local/temporal_drift_demo/` from `data/raw/ieee_cis/train_transaction.csv`. It selects deterministic, strictly separated timestamp blocks and removes `isFraud` to match the existing demo convention. IEEE-CIS `TransactionDT` is elapsed time, not Unix time: import it as relative numeric time with an explicit unit and never fabricate a calendar origin.
+
+## Installation
+
+The supported Python range is declared in `pyproject.toml` as Python 3.10 through 3.12. Use the existing Windows virtual environment when available.
 
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pip install -e ".[dev]"
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-python -m pytest
-fraudshift audit
-```
-
-`requirements.txt` lists the runtime, GNN, and app dependencies. Scikit-learn is pinned to **1.5.1** because the saved SGD joblib artifact records that version; loading scikit-learn pickle artifacts across versions is unsupported. Keep the saved model and its matching scikit-learn version together. The torch check follows installation because the commands above create a clean environment. For an existing environment with a working CUDA-enabled torch installation, activate and check it before installing anything. For a new CUDA environment, select and install the desired PyTorch Windows/CUDA build using the official selector before installing the remaining requirements; do not replace a working build blindly. The previously checked environment had PyTorch `2.11.0+cpu` and CUDA unavailable to PyTorch, although the RTX 3050 was visible to `nvidia-smi`; the completed GNN therefore ran on CPU. FraudShift does not download the dataset. Generated models, reports, caches, and raw data are ignored by Git.
-
-## Training and analysis commands
-
-Each training command starts one experiment and is not run automatically:
-
-```powershell
-fraudshift baseline --data-dir data/raw/ieee_cis --output-dir artifacts/baseline --config configs/default.yaml
-fraudshift mlp --data-dir data/raw/ieee_cis --output-dir artifacts/mlp --config configs/default.yaml
-fraudshift gnn --data-dir data/raw/ieee_cis --output-dir artifacts/gnn --config configs/default.yaml
-```
-
-The classical model is `artifacts/baseline/baseline_model.joblib` with `baseline_evaluation.json`. The MLP checkpoint and report are `artifacts/mlp/mlp_model.pt` and `mlp_evaluation.json`.
-
-The GNN writes `gnn_model.pt`, `gnn_preprocessing.json`, `gnn_config.json`, and `gnn_evaluation.json` under `artifacts/gnn/`. It also saves disk-backed inference context: normalized numeric node features, card1 hashes, event times, and CSR neighbor arrays. These derived files are large and are Git-ignored. App scoring accepts only transactions strictly later than the saved graph context.
-
-### GNN design
-
-Each transaction is one node. Numeric transaction columns (378 in the observed file) form its features, excluding `TransactionID` and `isFraud`; median imputation and standardization are fit only on the training period. Exact, non-missing `card1` values form candidate links; `card1` is treated as a proxy relationship, not a verified account identity. Each node links only to up to eight most recent prior transactions with the same value. The bounded single relation avoids high-degree hubs; missing identifiers are skipped. No self-loops, duplicate relation paths, labels, or same-time edges are added.
-
-Two mean-aggregating GraphSAGE layers use fanout mini-batches. For every target, both hops only traverse strictly earlier event times. Validation and holdout nodes may receive feature messages from earlier periods, but they cannot send messages into earlier nodes. Only training labels contribute to gradients; positive-weighted binary cross entropy handles imbalance. The classifier threshold comes from validation F1.
-
-Post-hoc diagnostics on those saved models, with no fitting, are generated by:
-
-```powershell
-fraudshift analyze --data-dir data/raw/ieee_cis --output artifacts/analysis/posthoc_evaluation.json --config configs/default.yaml
-```
-
-This report is deliberately separate from the original experiment reports. It verifies that the saved checkpoints reproduce their original headline test metrics, then adds Brier score, quantile calibration deciles, precision/recall at top 0.1%, 1%, and 5% alert budgets, and three ordered slices of the final holdout that keep equal timestamps together. Budget ties use expected fractional selection to avoid arbitrary row-order effects. These diagnostics are descriptive and do not alter the validation-selected operating threshold.
-
-The post-hoc report was generated from the saved checkpoints without fitting. It reproduced the headline metrics above. Brier scores were **0.2110** (SGD) and **0.1634** (MLP). Average Precision across the three ordered holdout slices was **0.1626 / 0.1557 / 0.1854** (SGD) and **0.3402 / 0.1460 / 0.2341** (MLP), showing slice variability rather than a uniform trend. At a top-5% alert budget, precision/recall were **0.2492 / 0.3560** (SGD) and **0.2911 / 0.4159** (MLP). Lower budgets contain many tied scores for the SGD model; those estimates use fractional expected selection. See the full JSON for calibration deciles and all slice metrics.
-
-## Existing sampled experiment results
-
-The completed baseline and MLP runs used the same 117,725-row deterministic sample and chronological partitions (train **82,468**, validation **17,614**, final holdout **17,643**). These original reports are single experiments on sampled labelled training data, not official competition-test results:
-
-| Model | Average Precision | ROC-AUC | Precision | Recall | F1 | Validation threshold |
-|---|---:|---:|---:|---:|---:|---:|
-| Class-weighted SGD logistic | 0.1637 | 0.8146 | 0.2148 | 0.4563 | 0.2921 | 0.99771 |
-| Numeric CPU MLP | 0.1886 | 0.8409 | 0.3120 | 0.3948 | 0.3486 | 0.91641 |
-
-The MLP is not claimed superior from this single sampled comparison. The original metrics are in each model's evaluation JSON. Post-hoc metrics appear in `artifacts/analysis/posthoc_evaluation.json` and must be interpreted as additions, not as metrics present in the earlier reports.
-
-The unseen-entity diagnostic uses exact `card1` values absent from the chronological training period. In this sample, **745 of 17,643** holdout rows had unseen values (591 distinct); 16,898 rows had seen values. `card1` is only an entity proxy, not a verified customer/account identifier, and unseen values are a small subgroup in this sample. Do not generalize that result to customer cold-start performance.
-
-## Results and limitations
-
-The completed full-data GNN run used **590,540 / 590,540** eligible labelled rows across its chronological experiment: **414,446 train**, **88,013 validation**, and **88,081 final holdout**. The training command was run once after lowering only its memory settings to one epoch, batch 64, fanout 2, and hidden width 16. Runtime was **91.6 s**, peak process RSS **1.23 GiB**, minimum available system RAM **1.52 GiB**, and GPU use was **none** (CPU-only PyTorch).
-
-| Full-row temporal GraphSAGE holdout metric | Result |
-|---|---:|
-| Average Precision | 0.1713 |
-| ROC-AUC | 0.8299 |
-| Precision | 0.2622 |
-| Recall | 0.4016 |
-| F1 | 0.3173 |
-| Validation-selected threshold | 0.84373 |
-| Confusion matrix (TN, FP, FN, TP) | 81,553; 3,463; 1,834; 1,231 |
-
-The GNN metrics above are from the full labelled training file's final chronological holdout. The table above contains the original SGD/MLP metrics from their 117,725-row sampled holdout. Those original report values and the GNN values use different holdout rows and should not be compared directly. The saved GNN report contains split ranges, counts, class weighting, edge metadata, and additional alert/calibration metrics.
-
-### Saved-model comparison on a common holdout
-
-`artifacts/analysis/common_holdout_comparison.json` contains post-hoc predictions from all three saved checkpoints on the same **88,081-row** final chronological holdout from the labelled training file (3,065 fraud rows; `TransactionDT` 13,179,648–15,811,131). Its metrics use the same labels and metric implementation for every model. No model was retrained and no threshold was selected on this holdout. Each saved validation-selected threshold was reused; SGD and MLP thresholds came from their sampled validation period, while GraphSAGE's came from its full-data validation period.
-
-| Model | Average Precision | ROC-AUC | Precision | Recall | F1 | Threshold |
-|---|---:|---:|---:|---:|---:|---:|
-| SGD | 0.1546 | 0.8012 | 0.2089 | 0.4333 | 0.2819 | 0.99771 |
-| MLP | 0.1784 | 0.8303 | 0.3011 | 0.3670 | 0.3308 | 0.91641 |
-| GraphSAGE | 0.1713 | 0.8299 | 0.2622 | 0.4016 | 0.3173 | 0.84373 |
-
-This common-holdout view makes the evaluated rows and labels identical, but the training regimes still differ: SGD and MLP used deterministic 1-in-5 samples, while GraphSAGE used all eligible labelled training rows. It is a single saved-checkpoint comparison with model-specific validation thresholds; it does not establish that GNNs are superior. The Streamlit page labels this separately from each model's original evaluation report. Neither report is official competition-test performance.
-
-The identity table has 144,233 rows with unique transaction join IDs; `DeviceInfo` has 118,666 non-missing values but only 1,786 distinct strings, and `DeviceType` has two values. These are generic platform attributes rather than validated account identities, so they were excluded from graph edges. Address and email-domain values are also too coarse to assert transaction-entity identity. The GNN uses only `card1` as a candidate relation; it can still connect unrelated users if that anonymized field is not a stable card key. No identity join or user-level ground truth is available to establish real-world identity semantics.
-
-All model results remain research references, not production performance. The GNN used one CPU epoch and compact settings; no hyperparameter search, repeated seeds, calibration correction, novelty detector, analyst feedback, or production controls were evaluated. Calibration diagnostics describe scores but do not calibrate them. Novelty is not claimed to automatically detect new fraud schemes.
-
-All models are research references, not production systems. There is no calibration correction, identity join, novelty detector, analyst feedback loop, or claim that novelty scores identify new fraud schemes. The post-hoc calibration deciles and Brier score assess probabilities but do not calibrate them. The original SGD fit reached its configured 50-iteration limit; its saved report is preserved and was not retrained during this completion pass.
-
-## React and FastAPI research interface
-
-The React + TypeScript frontend is served by Vite and uses the local FastAPI service for model metadata, saved evaluation reports, and Python inference. It does not train models or run inference in the browser. From the project root, activate the Python environment created above, then use two PowerShell terminals:
-
-Terminal 1 — start the API:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn fraudshift.api:app --app-dir src --host 127.0.0.1 --port 8000
-```
-
-Terminal 2 — install and start the frontend:
-
-```powershell
 Set-Location frontend
 npm install
-npm run dev
+Set-Location ..
 ```
 
-Open `http://127.0.0.1:5173`. The API defaults to `http://127.0.0.1:8000`; set `VITE_API_BASE_URL` in the frontend environment if using a different local API URL. Set `FRAUDSHIFT_CORS_ORIGINS` for a non-default frontend origin. The API accepts CSV uploads up to 10 MiB and 10,000 rows; required model columns are shown in Transaction Scoring, and GraphSAGE only scores rows strictly later than its saved graph context. The common-holdout comparison is kept separate from the original model evaluation reports.
+The saved SGD artifact expects scikit-learn 1.5.1. Keep Python dependency files and `frontend/package-lock.json` together when reproducing a local setup. No installation command downloads IEEE-CIS data.
 
-The interface reports saved evaluation metrics and local model availability only. It does not provide live payment monitoring, production controls, automated fraud decisions, or measured fraud savings. The Streamlit app below remains available as a fallback.
+## Start the backend
 
-## Streamlit review app
-
-After saved baseline artifacts exist, launch from the project root:
+From the project root in PowerShell:
 
 ```powershell
-streamlit run app.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1
 ```
 
-The dashboard displays saved chronological-holdout metrics and, when present, post-hoc calibration, alert-budget, and temporal-slice diagnostics. Choose the classical, MLP, or GraphSAGE model, then upload a CSV with its input columns; the scored investigation queue can be downloaded. GraphSAGE scoring uses the saved causal graph context and rejects timestamps at or before its saved training-data horizon. Scores are review signals, not decisions. Do not upload sensitive payment data to an unapproved environment.
+The script uses `.venv\Scripts\python.exe`, binds Uvicorn to `127.0.0.1:8000`, creates or reuses a Git-ignored local analyst token at `local/fraudshift-analyst-token.txt`, and configures the local Vite origins. It prints the token only in the backend terminal for local entry.
 
-## Experiment foundation (Phase 1a)
+Manual configuration is also supported:
 
-Original v0.1 results are preserved and registered, not re-run. See `PROJECT_STATUS.md`,
-`docs/baseline/BASELINE_REPORT_v0.1.md` and `python -m fraudshift.experiments --help`.
-Verify local artifacts against the baseline manifest with
-`python -m fraudshift.experiments manifest-verify`.
+```powershell
+$env:PYTHONPATH = (Get-Location).Path + '\src'
+$env:FRAUDSHIFT_API_TOKENS = '{"<long-random-token>":{"actor":"local-analyst","role":"analyst"}}'
+$env:FRAUDSHIFT_CORS_ORIGINS = 'http://127.0.0.1:5173,http://localhost:5173'
+.\.venv\Scripts\python.exe -m uvicorn fraudshift.api:app --app-dir src --host 127.0.0.1 --port 8000
+```
 
-## Investigation workspace (2026-11-24)
+Check `/api/health`, `/api/readiness`, and `/docs` on `http://127.0.0.1:8000`. Stop the backend with `Ctrl+C`; restart it after changing token or CORS variables.
 
-The existing React application now includes **Investigation workspace**: canonical
-CSV mapping, stored transaction search/details, entity history, reference-window
-PSI/KS monitoring, independent robust anomaly scores, cases and audited analyst
-feedback. It runs without importing PyTorch. Original IEEE-CIS models, frozen
-experiments and historical reports are preserved. See
-[local investigation setup](docs/INVESTIGATION_WORKSPACE.md) and the current
-[completion status](PROJECT_COMPLETION_STATUS.md) for verified work and blockers.
+## Start the frontend
 
-Run the independent test suite without attempting the blocked neural DLL:
+Open a second PowerShell terminal:
+
+```powershell
+Set-Location C:\path\to\FraudShift\frontend
+npm.cmd install
+npm.cmd run dev -- --host 127.0.0.1 --port 5173
+```
+
+Or, from the project root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-frontend.ps1
+```
+
+Open `http://127.0.0.1:5173/`. The frontend uses `VITE_API_BASE_URL` when set, otherwise `http://127.0.0.1:8000`.
+
+## Authentication
+
+Protected investigation and case endpoints require a bearer token. Generate a local token without putting it in source control:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+$token = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+Write-Host $token
+$env:FRAUDSHIFT_API_TOKENS = "{`"$token`":{`"actor`":`"local-analyst`",`"role`":`"analyst`"}}"
+```
+
+Enter the token in the centralized **Session Access** control. The frontend stores it only in browser `sessionStorage` and sends it as `Authorization: Bearer ...` for protected requests. Never publish a token, put one in `.env.example`, or include one in screenshots. Every local user should generate a separate token. This local mechanism is not production identity management; production deployments need a reviewed identity provider, secret management and authorization model.
+
+## Typical analyst workflow
+
+1. Start backend and frontend.
+2. Connect through Session Access.
+3. Open Investigation Workspace → Data Integration.
+4. Inspect a CSV, map canonical fields and choose calendar or relative timestamp interpretation.
+5. Import only after reviewing quality and model-compatibility warnings.
+6. Select a dataset and investigate a transaction, related activity and source-provided entity values.
+7. Compare a strictly earlier reference dataset with a later current dataset in Emerging Fraud Intelligence.
+8. Review fraud risk, anomaly, novelty and drift as separate signals.
+9. Create or update a case, assign transactions, add notes and record analyst feedback.
+10. Review Reports & Audit and verify the local audit chain.
+
+## Testing
 
 ```powershell
 $env:PYTHONPATH = 'src'
-$env:PYTHONDONTWRITEBYTECODE = '1'
 .\.venv\Scripts\python.exe -B -m pytest --without-torch -p no:cacheprovider
 ```
 
-This excludes neural-only test modules and explicitly deselects runtime-dependent
-cases; it is not a full neural regression result. No dependency installation or
-security-policy change is needed for the independent features.
+```powershell
+Set-Location frontend
+npm.cmd run test:auth
+npm.cmd run build
+Set-Location ..
+```
+
+Generate the ignored temporal demonstration files with `\.\.venv\Scripts\python.exe scripts/create_temporal_demo_datasets.py`.
+
+These checks verify software behavior and synthetic/local fixtures. They are not evidence of real-world fraud effectiveness. Browser QA remains a separate manual task where no browser automation backend is available.
+
+## Repository structure
+
+```text
+src/fraudshift/       Python models, ingestion, intelligence, API and persistence
+frontend/src/         React/Vite application and investigation workspace
+tests/                Non-PyTorch backend and synthetic regression tests
+frontend/tests/       Frontend contract checks
+scripts/              Startup, preflight, verification and local dataset tools
+docs/                 Architecture, research, phase and release documentation
+configs/               Experiment configuration and frozen policy inputs
+baselines/             Historical manifests and baseline evidence
+experiments/           Public run metadata; generated payloads remain ignored
+```
+
+## Limitations and future work
+
+- No fair real-data Phase 1B four-model comparison has completed.
+- No model superiority has been established.
+- Neural inference remains unverified under the blocked Windows runtime.
+- Synthetic diagnostics are not real-world fraud evidence.
+- `card1` is an unverified relationship proxy.
+- Universal ingestion does not mean universal model compatibility.
+- Production deployment, penetration testing, tenant isolation, encryption and retention controls are not verified.
+- Browser interaction and responsive-layout QA remain manual where browser tooling is unavailable.
+- Dataset registrations support analyst-authorized, audited soft archive/restore. Permanent deletion is unavailable; source files, transactions, cases and audit history are never removed by the workflow.
+
+## Citation and License
+
+The IEEE-CIS dataset is cited above and remains subject to its provider's terms.
+
+**Copyright © 2026. All rights reserved.**
+
+This project is publicly available for portfolio and educational review. No permission is granted to copy, modify, redistribute, or use the original source code without prior written permission.
+
+Third-party datasets and dependencies remain subject to their respective licenses and terms.

@@ -3,19 +3,21 @@ import type { ReactNode } from 'react'
 import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { api } from './lib/api'
-import InvestigationWorkspace from './InvestigationWorkspace'
+import { api, ApiError, clearSessionToken, getSessionToken, request, setSessionToken } from './lib/api'
+import { InvestigationWorkspacePage } from './ModulePages'
+import { InvestigationProvider } from './InvestigationContext'
 import type { CommonReport, ModelMetadata, ModelStatus, Reports, ScoringResult } from './lib/types'
 
-type Page = 'overview' | 'scoring' | 'graph' | 'lab' | 'methodology' | 'investigation'
+type Page = 'overview' | 'scoring' | 'graph' | 'investigation' | 'model' | 'reports' | 'methodology'
 
 const navigation: Array<{ id: Page; label: string; icon: string }> = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
-  { id: 'scoring', label: 'Transaction scoring', icon: 'scan' },
+  { id: 'scoring', label: 'Transaction monitoring', icon: 'scan' },
   { id: 'investigation', label: 'Investigation workspace', icon: 'book' },
   { id: 'graph', label: 'Graph intelligence', icon: 'nodes' },
-  { id: 'lab', label: 'Model lab', icon: 'chart' },
-  { id: 'methodology', label: 'Methodology', icon: 'book' },
+  { id: 'model', label: 'Model centre', icon: 'chart' },
+  { id: 'reports', label: 'Reports & audit', icon: 'lock' },
+  { id: 'methodology', label: 'Research protocol', icon: 'book' },
 ]
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -68,24 +70,52 @@ function App() {
   const [apiError, setApiError] = useState('')
   const [mobileNav, setMobileNav] = useState(false)
   const [accessRevision, setAccessRevision] = useState(0)
+  const [sessionInput, setSessionInput] = useState(() => getSessionToken())
+  const [authState, setAuthState] = useState<'disconnected' | 'connecting' | 'connected' | 'invalid'>(
+    () => getSessionToken() ? 'connecting' : 'disconnected',
+  )
 
   useEffect(() => {
     let active = true
+    setBooting(true)
     Promise.all([api.health(), api.models(), api.reports()])
       .then(([status, modelResponse, reportResponse]) => {
         if (!active) return
         setHealth(status); setModels(modelResponse.models); setReports(reportResponse); setApiError('')
+        if (getSessionToken()) setAuthState('connected')
       })
-      .catch((error: Error) => { if (active) setApiError(error.message) })
+      .catch((error: Error) => {
+        if (!active) return
+        setApiError(error.message)
+        setAuthState(error instanceof ApiError && error.status === 401 ? 'invalid' : getSessionToken() ? 'invalid' : 'disconnected')
+      })
       .finally(() => { if (active) setBooting(false) })
     return () => { active = false }
   }, [accessRevision])
+
+  function connect() {
+    const candidate = sessionInput.trim()
+    if (!candidate) { setAuthState('invalid'); setApiError('Enter a bearer token to connect.'); return }
+    setSessionToken(candidate)
+    window.dispatchEvent(new Event('fraudshift:session-changed'))
+    setAuthState('connecting')
+    setApiError('')
+    setAccessRevision((value) => value + 1)
+  }
+
+  function disconnect() {
+    clearSessionToken()
+    window.dispatchEvent(new Event('fraudshift:session-changed'))
+    setSessionInput('')
+    setAuthState('disconnected')
+    setHealth(null); setModels({}); setReports(null); setApiError('')
+  }
 
   const common = reports?.common_holdout ?? null
   const title = navigation.find((item) => item.id === page)?.label ?? 'Overview'
 
   return (
-    <div className="min-h-screen bg-ink text-slate-100">
+    <InvestigationProvider><div className="min-h-screen bg-ink text-slate-100">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <div className="app-shell">
         <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
@@ -94,7 +124,7 @@ function App() {
             <div><div className="brand-name">fraud<span>shift</span></div><div className="brand-caption">RISK INTELLIGENCE</div></div>
             <button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close menu"><Icon name="close" /></button>
           </div>
-          <div className="sidebar-label">WORKSPACE</div>
+          <div className="sidebar-label">INTELLIGENCE WORKSPACES</div>
           <nav className="nav-list" aria-label="Main navigation">
             {navigation.map((item) => (
               <button key={item.id} className={`nav-item ${page === item.id ? 'nav-active' : ''}`} onClick={() => { setPage(item.id); setMobileNav(false) }}>
@@ -118,18 +148,20 @@ function App() {
               <button className="menu-toggle" onClick={() => setMobileNav(true)} aria-label="Open menu"><span /><span /><span /></button>
               <div className="breadcrumb"><span>FraudShift</span><span className="crumb-slash">/</span><strong>{title}</strong></div>
             </div>
-            <div className="topbar-status"><span className={`status-dot ${health?.status === 'ok' ? 'dot-live' : ''}`} />{health?.status === 'ok' ? 'API connected' : 'Local only'}</div>
+            <div className="topbar-status"><span className={`status-dot ${health?.status === 'ok' ? 'dot-live' : ''}`} />{health?.status === 'ok' ? 'API connected' : 'Local only'}<span className={`session-chip session-${authState}`}><i />{authState === 'connected' ? 'Session connected' : authState === 'connecting' ? 'Connecting' : authState === 'invalid' ? 'Session expired' : 'Session required'}</span></div>
           </header>
 
           <div className="page-content">
-            {apiError && <div className="notice notice-error"><Icon name="alert" /><div><strong>Backend connection unavailable</strong><p>{apiError}. Start the FastAPI service to load reports and score transactions.</p></div></div>}
+            <SessionAccess token={sessionInput} status={authState} error={apiError} onTokenChange={setSessionInput} onConnect={connect} onDisconnect={disconnect} />
+            {apiError && <div className="notice notice-error"><Icon name="alert" /><div><strong>{authState === 'invalid' ? 'Authentication failed' : 'Backend connection unavailable'}</strong><p>{apiError}{authState === 'invalid' ? ' Check the bearer token and connect again.' : '. Start the FastAPI service to load reports and score transactions.'}</p></div></div>}
             {booting ? <LoadingState /> : (
               <>
                 {page === 'overview' && <Overview report={common} models={models} status={health} onNavigate={setPage} />}
                 {page === 'scoring' && <ScoringPage models={models} />}
-                {page === 'investigation' && <InvestigationWorkspace onAccessChanged={() => setAccessRevision(v => v + 1)} />}
+                {page === 'investigation' && <InvestigationWorkspacePage />}
                 {page === 'graph' && <GraphPage metadata={models.graphsage} />}
-                {page === 'lab' && <ModelLab reports={reports} models={models} />}
+                {page === 'model' && <ModelLab reports={reports} models={models} />}
+                {page === 'reports' && <ReportsAuditPage reports={reports} />}
                 {page === 'methodology' && <Methodology report={common} />}
               </>
             )}
@@ -137,8 +169,23 @@ function App() {
           <footer className="page-footer"><span>FRAUDSHIFT · TEMPORAL GRAPH LEARNING RESEARCH</span><span>Offline evaluation only · Investigator review required</span></footer>
         </main>
       </div>
-    </div>
+    </div></InvestigationProvider>
   )
+}
+
+function SessionAccess({ token, status, error, onTokenChange, onConnect, onDisconnect }: {
+  token: string
+  status: 'disconnected' | 'connecting' | 'connected' | 'invalid'
+  error: string
+  onTokenChange: (value: string) => void
+  onConnect: () => void
+  onDisconnect: () => void
+}) {
+  const label = status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting…' : status === 'invalid' ? 'Authentication failed' : 'Disconnected'
+  return <section className="session-access panel" aria-label="Session access">
+    <div className="session-access-copy"><div className="eyebrow">SESSION ACCESS</div><strong>{label}</strong><p>{status === 'connected' ? 'Bearer token is stored for this browser session.' : 'Connect with a local bearer token to access protected dashboard and investigation APIs.'}</p>{error && status === 'invalid' && <span className="session-access-error">{error}</span>}</div>
+    <div className="session-access-controls"><label htmlFor="session-token">Bearer token</label><input id="session-token" type="password" autoComplete="off" value={token} onChange={(event) => onTokenChange(event.target.value)} placeholder="Paste local bearer token"/><button className="button-primary" disabled={status === 'connecting' || !token.trim()} onClick={onConnect}>Connect</button><button className="button-secondary" disabled={status === 'disconnected'} onClick={onDisconnect}>Disconnect</button></div>
+  </section>
 }
 
 function LoadingState() {
@@ -166,6 +213,13 @@ function Overview({ report, models, status, onNavigate }: { report: CommonReport
   const readyCount = Object.values(status?.models ?? {}).filter((item) => item.runtime_state === 'loaded').length
   return <>
     <PageHeading eyebrow="PAYMENT RISK · RESEARCH WORKSPACE" title="Behavior-aware risk, in context." text="Explore temporal model evaluations and score transaction files against saved FraudShift checkpoints." action={<span className="offline-pill"><span className="status-dot dot-live" />OFFLINE EVALUATION</span>} />
+    <div className="signal-band" aria-label="Research environment signals">
+      <div className="signal-lead"><span className="signal-pulse" /><div><span className="signal-kicker">COMMAND CENTER</span><strong>Local intelligence surface</strong></div></div>
+      <div className="signal-cell"><span>HOLDOUT WINDOW</span><strong>{report ? `${number(report.holdout.time_min)} — ${number(report.holdout.time_max)}` : 'Unavailable'}</strong></div>
+      <div className="signal-cell"><span>LABELLED EVENTS</span><strong>{report ? number(report.holdout.rows) : 'Unavailable'}</strong></div>
+      <div className="signal-cell"><span>RUNTIME POSTURE</span><strong>{status?.status === 'ok' ? 'Operational' : 'Check API'}</strong></div>
+      <div className="signal-cell signal-note"><span>DATA MODE</span><strong>Research only</strong></div>
+    </div>
     <div className="hero-banner">
       <div className="hero-grid" />
       <div className="hero-content"><div className="hero-kicker"><span className="tiny-orb" /> TEMPORAL GRAPH LEARNING</div><h2>See the signal.<br /><span>Understand the shift.</span></h2><p>A research environment for payment-fraud scoring under time change and unfamiliar entity values. Every score comes from a saved model and is designed for analyst review.</p><div className="hero-actions"><button className="button-primary" onClick={() => onNavigate('scoring')}>Score transactions <Icon name="arrow" size={16} /></button><button className="button-quiet" onClick={() => onNavigate('methodology')}>Explore methodology</button></div></div>
@@ -191,7 +245,7 @@ function Overview({ report, models, status, onNavigate }: { report: CommonReport
         {Object.entries(modelNames).map(([key, name]) => <div className="model-status-row" key={key}><div className={`model-mini-icon model-${key}`}><Icon name={key === 'graphsage' ? 'nodes' : key === 'mlp' ? 'pulse' : 'chart'} size={16}/></div><div className="model-status-copy"><strong>{name}</strong><span>{models[key]?.available ? `${number(models[key].feature_count)} input features` : models[key]?.message ?? 'Artifact unavailable'}</span></div><span className={`availability ${models[key]?.available ? 'available' : 'unavailable'}`}><i/>{models[key]?.runtime_state === 'loaded' ? 'Loaded' : models[key]?.available ? 'Runtime unverified' : 'Unavailable'}</span></div>)}
       </div><div className="panel-callout"><Icon name="shield" size={16}/><p>Checkpoint metadata does not verify model execution. Loaded models and unverified neural runtimes are distinguished above.</p></div></Panel>
     </div>
-    {report && <div className="note-strip"><Icon name="alert" size={17}/><p><strong>Interpret results with care.</strong> SGD and MLP were trained on a deterministic sample; GraphSAGE used all eligible labelled training rows. This comparison does not establish GNN superiority.</p><button onClick={() => onNavigate('lab')}>View evaluation limits <Icon name="arrow" size={14}/></button></div>}
+    {report && <div className="note-strip"><Icon name="alert" size={17}/><p><strong>Interpret results with care.</strong> SGD and MLP were trained on a deterministic sample; GraphSAGE used all eligible labelled training rows. This comparison does not establish GNN superiority.</p><button onClick={() => onNavigate('model')}>View evaluation limits <Icon name="arrow" size={14}/></button></div>}
   </>
 }
 
@@ -286,7 +340,8 @@ function GraphPage({ metadata }: { metadata?: ModelMetadata }) {
 function GraphIllustration() {
   const nodes = [{ x: 8, y: 65, t: 'past' }, { x: 31, y: 30, t: 'past' }, { x: 34, y: 77, t: 'past' }, { x: 59, y: 43, t: 'past' }, { x: 76, y: 66, t: 'focus' }, { x: 91, y: 25, t: 'future' }]
   const lines = [[0, 3], [1, 3], [2, 3], [3, 4], [1, 4], [4, 5]]
-  return <div className="graph-illustration"><div className="graph-canvas"><span className="graph-axis axis-past">EARLIER TIME</span><span className="graph-axis axis-future">LATER</span><svg viewBox="0 0 100 100" preserveAspectRatio="none">{lines.map(([a,b], index) => { const x1=nodes[a].x, y1=nodes[a].y, x2=nodes[b].x, y2=nodes[b].y; return <line key={index} x1={`${x1}%`} y1={`${y1}%`} x2={`${x2}%`} y2={`${y2}%`} className={nodes[b].t==='focus'?'edge-active':'edge-muted'} /> })}</svg>{nodes.map((node,index)=><span key={index} className={`graph-node node-${node.t}`} style={{left:`${node.x}%`,top:`${node.y}%`}}>{node.t==='focus'?'T':index+1}</span>)}<div className="graph-time-label"><i/> causal message flow</div></div><p className="muted-copy">Conceptual schematic; not a transaction-level graph display.</p></div>
+  const [selected, setSelected] = useState(4)
+  return <div className="graph-illustration"><div className="graph-canvas"><span className="graph-axis axis-past">EARLIER TIME</span><span className="graph-axis axis-future">LATER</span><svg viewBox="0 0 100 100" preserveAspectRatio="none">{lines.map(([a,b], index) => { const x1=nodes[a].x, y1=nodes[a].y, x2=nodes[b].x, y2=nodes[b].y; return <line key={index} x1={`${x1}%`} y1={`${y1}%`} x2={`${x2}%`} y2={`${y2}%`} className={b === selected || a === selected ? 'edge-active' : 'edge-muted'} /> })}</svg>{nodes.map((node,index)=><button type="button" aria-label={`Conceptual graph node ${index + 1}`} onClick={() => setSelected(index)} key={index} className={`graph-node node-${node.t} ${selected === index ? 'node-selected' : ''}`} style={{left:`${node.x}%`,top:`${node.y}%`}}>{node.t==='focus'?'T':index+1}</button>)}<div className="graph-time-label"><i/> causal message flow</div></div><p className="muted-copy">Conceptual schematic; select a node to focus its candidate path. Not a transaction-level graph display.</p></div>
 }
 
 function FlowStep({ index, title, text }: { index: string; title: string; text: string }) { return <div className="flow-step"><span>{index}</span><div><strong>{title}</strong><p>{text}</p></div></div> }
@@ -305,6 +360,28 @@ function ModelLab({ reports, models }: { reports: Reports | null; models: Record
     <div className="original-grid">{Object.entries(originals).map(([key, original])=>{const split=original.splits?.test??{}; const metrics=original.test_metrics??{}; const regime=original.sample?`Deterministic sample · ${number(original.sample.rows)} rows`:key==='graphsage'?'Full eligible labelled training data':'Original evaluation'; return <Panel key={key} className="original-card"><div className="original-card-top"><span className={`model-mini-icon model-${key}`}><Icon name={key==='graphsage'?'nodes':key==='mlp'?'pulse':'chart'} size={16}/></span><span className="report-tag">ORIGINAL REPORT</span></div><h3>{modelNames[key]??key}</h3><p>{regime}</p><div className="original-range"><strong>{number(split.rows)}</strong><span>holdout rows</span><small>DT {number(split.time_min)}–{number(split.time_max)}</small></div><div className="original-metrics"><span>Average precision <strong>{fmt(metrics.average_precision,4)}</strong></span><span>ROC-AUC <strong>{fmt(metrics.roc_auc,4)}</strong></span><span>F1 <strong>{fmt(metrics.f1,4)}</strong></span></div></Panel>})}</div>
     <div className="notice notice-warn"><Icon name="alert"/><p><strong>Comparison caveat.</strong> SGD and MLP trained on deterministic samples; GraphSAGE trained on all eligible labelled rows. Thresholds came from each model’s saved validation period. This single post-hoc comparison does not establish GNN superiority.</p></div>
     <Panel className="model-availability-lab"><SectionTitle label="Loaded artifacts" aside="CURRENT BACKEND STATUS"/><div className="model-status-list compact-status">{Object.entries(modelNames).map(([key,name])=><div className="model-status-row" key={key}><div className={`model-mini-icon model-${key}`}><Icon name={key==='graphsage'?'nodes':key==='mlp'?'pulse':'chart'} size={16}/></div><div className="model-status-copy"><strong>{name}</strong><span>{models[key]?.available?'Checkpoint loaded for inference':'Artifact unavailable'}</span></div><span className={`availability ${models[key]?.available?'available':'unavailable'}`}><i/>{models[key]?.available?'Ready':'Missing'}</span></div>)}</div></Panel>
+  </>
+}
+
+function ReportsAuditPage({ reports }: { reports: Reports | null }) {
+  const [audit, setAudit] = useState<{ verified: boolean; events: number } | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    request<{ verified: boolean; events: number }>('/api/investigation/audit')
+      .then((value) => { if (active) setAudit(value) })
+      .catch((reason: Error) => { if (active) setError(reason.message) })
+    return () => { active = false }
+  }, [])
+  const common = reports?.common_holdout
+  return <>
+    <PageHeading eyebrow="REPORTING + AUDIT" title="Evidence, not theatre." text="Read-only evaluation summaries and the local append-only investigation audit chain. Nothing on this page changes model thresholds or case history." action={<span className="offline-pill"><Icon name="lock" size={14}/> READ ONLY</span>} />
+    {error && <div className="notice notice-error" role="alert"><Icon name="alert"/><span>{error} Connect an analyst session to verify protected audit history.</span></div>}
+    <div className="report-grid">
+      <Panel className="report-status-card"><div className="eyebrow">AUDIT CHAIN</div><div className={`report-status-icon ${audit?.verified ? 'report-ok' : ''}`}><Icon name={audit?.verified ? 'check' : 'lock'} size={22}/></div><h2>{audit ? (audit.verified ? 'Chain verified' : 'Verification unavailable') : 'Awaiting verification'}</h2><p>{audit ? `${audit.events} append-only events checked locally.` : 'The backend audit endpoint has not returned a result.'}</p><span className="report-footnote">Local tamper evidence · not external compliance certification</span></Panel>
+      <Panel className="report-summary-card"><div className="panel-top"><SectionTitle label="Common holdout report" aside="SAVED EVIDENCE"/></div>{common ? <><div className="report-summary-metrics"><div><span>Rows</span><strong>{number(common.holdout.rows)}</strong></div><div><span>Fraud labels</span><strong>{number(common.holdout.fraud_rows)}</strong></div><div><span>Split</span><strong>Chronological</strong></div></div><p>One saved post-hoc comparison using the shared labelled holdout. It does not establish model superiority or production performance.</p></> : <EmptyState title="Report unavailable" detail="No common-holdout report was returned by the backend."/>}</Panel>
+    </div>
+    <Panel className="report-limits"><SectionTitle label="Evidence boundaries" aside="PUBLICATION NOTES"/><div className="report-limit-list"><div><Icon name="alert" size={15}/><span>Historical evaluation metrics are not live monitoring.</span></div><div><Icon name="alert" size={15}/><span>Analyst feedback remains unverified and is never automatic training truth.</span></div><div><Icon name="alert" size={15}/><span>Browser verification, neural inference, and production deployment remain separately scoped.</span></div></div></Panel>
   </>
 }
 

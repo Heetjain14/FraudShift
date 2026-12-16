@@ -34,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     synthetic.add_argument("--rows", type=int, default=600)
     synthetic.add_argument("--seeds", nargs="+", type=int, default=[13, 29])
     synthetic.add_argument("--config", help="saved FairConfig JSON")
+    preflight = sub.add_parser("research-preflight", help="read-only frozen IEEE-CIS readiness gate")
+    preflight.add_argument("--torch-attempts", type=int, default=3)
     args = parser.parse_args(argv)
     root = Path(args.root)
     registry = ExperimentRegistry(root / "experiments" / "runs")
@@ -46,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.config:
             arguments += ["--config", args.config]
         return synthetic_main(arguments)
+    if args.command == "research-preflight":
+        from fraudshift.experiments.research_preflight import main as preflight_main
+        return preflight_main(["--root", str(root), "--torch-attempts", str(args.torch_attempts)])
     if args.command == "manifest-build":
         target = root / MANIFEST_PATH
         if target.exists():

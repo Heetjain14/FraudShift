@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 import os
 import re
-import secrets
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -21,12 +21,28 @@ from typing import Any
 SCHEMA_VERSION = 1
 HEADLINE_METRICS = ("average_precision", "roc_auc", "precision", "recall", "f1", "brier_score")
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{5,120}$")
+_ID_LOCK = threading.Lock()
+_ID_COUNTER = 0
+_ISSUED_IDS: set[str] = set()
 
 
 def new_run_id(kind: str, label: str) -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    """Return a process-scope unique ID without probabilistic randomness.
+
+    The counter is protected for concurrent callers and the issued set prevents
+    reuse if the clock moves backwards.  ``ExperimentRegistry.record`` remains
+    the authoritative cross-process collision check and refuses overwrites.
+    """
+    global _ID_COUNTER
     slug = re.sub(r"[^A-Za-z0-9]+", "-", f"{kind}-{label}").strip("-").lower()[:60]
-    return f"{stamp}-{slug}-{secrets.token_hex(2)}"
+    with _ID_LOCK:
+        while True:
+            _ID_COUNTER += 1
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+            candidate = f"{stamp}-{slug}-{_ID_COUNTER:08d}"
+            if candidate not in _ISSUED_IDS:
+                _ISSUED_IDS.add(candidate)
+                return candidate
 
 
 @dataclass

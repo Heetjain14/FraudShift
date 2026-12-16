@@ -103,5 +103,6 @@ def test_saved_graph_context_scores_only_future_rows(tmp_path):
         score_future_rows(past, model, directory, prep, .5)
     except ValueError as error:
         assert "strictly after" in str(error)
+        assert "incoming minimum 4" in str(error) and "saved context maximum 4" in str(error)
     else:
         raise AssertionError("Past/tied timestamps must be rejected for app inference.")

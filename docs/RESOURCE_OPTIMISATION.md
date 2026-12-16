@@ -96,9 +96,10 @@ state, not allocated/compressed clusters or whole-volume deltas. Tiny status-fil
 temporaries between samples may be missed. Shared generated input (about 36 MiB)
 is reported separately and is not counted again per cache/reference.
 
-Machine-readable final results: `PREPARATION_COMPACT_BENCHMARK_RESULTS.json`.
-The earlier `PREPARATION_BENCHMARK_RESULTS.json` is preserved as an initial trial,
-as are all unique benchmark input/cache directories. Neither trial used real data.
+These were synthetic data-preparation and resource measurements, not
+model-performance benchmarks; neither trial used real data or trained models.
+The raw machine-readable receipts are retained locally because they contain
+machine-specific absolute paths and are excluded from the public repository.
 
 ## Interruption, cleanup and limits
 

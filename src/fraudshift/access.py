@@ -44,7 +44,7 @@ def install_access_controls(app, *, credentials=None, requests_per_minute=120):
             for token, candidate in credentials.items():
                 if hmac.compare_digest(supplied[7:].encode(), token.encode()): identity = candidate; break
         if request.method == 'OPTIONS': return await call_next(request)
-        if request.url.path.startswith('/api/') and request.url.path != '/api/health':
+        if request.url.path.startswith('/api/') and request.url.path not in {'/api/health', '/api/readiness'}:
             if identity is None and (credentials or supplied or host not in {'127.0.0.1', '::1', 'testclient'}):
                 return early_response('Valid bearer authentication required.', 401)
         request.state.identity = identity or {'actor': 'local-viewer', 'role': 'viewer'}
@@ -65,14 +65,14 @@ def install_access_controls(app, *, credentials=None, requests_per_minute=120):
         try:
             response = await call_next(request)
         except Exception:
-            logger.error('request_id=%s unhandled_server_error', request_id)
+            logger.error('unhandled_server_error', extra={'event': 'request_error', 'request_id': request_id})
             response = JSONResponse({'detail': 'Internal error. Consult server logs using the request ID.'}, status_code=500)
         if response.status_code >= 400: app.state.request_metrics['errors'] += 1
         # Exclude URL parameters, bodies, tokens and dataset/entity IDs from operational logs.
         route = request.scope.get('route')
-        logger.info('request_id=%s method=%s route=%s status=%s elapsed_ms=%.2f', request_id,
-                    request.method, getattr(route, 'path', 'unmatched'), response.status_code,
-                    (time.perf_counter() - started) * 1000)
+        logger.info('request_complete', extra={'event': 'request_complete', 'request_id': request_id,
+                    'method': request.method, 'route': getattr(route, 'path', 'unmatched'),
+                    'status': response.status_code, 'elapsed_ms': round((time.perf_counter() - started) * 1000, 2)})
         response.headers['X-Request-ID'] = request_id
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'

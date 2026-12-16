@@ -91,7 +91,7 @@ does not prove rendering or accessibility. Browser QA remains the next validatio
 | 5: bearer roles and per-process rate limits | Implemented and tested | `access.py`, `api.py`, platform tests; live authentication/viewer-denial checks and regression tests for auth/rate-limit CORS. No multi-tenant isolation. |
 | 5: audit history, hash chain and rollback | Implemented and tested | `investigation.py`, store tests; live audit verification and independent-connection persistence. Local tamper evidence only. |
 | 5: request IDs, safe errors, monitoring | Implemented and tested | `access.py`, `platform_api.py`; live counters, errors and security headers; logging excludes bodies/tokens/entity query values. No external monitoring integration verified. |
-| 5: local configuration/startup | Implemented and tested | `.env.example`, `docs/INVESTIGATION_WORKSPACE.md`, `frontend/package.json`; existing Python/Node environments successfully run the application. |
+| 5: local configuration/startup | Implemented and tested | `.env.example`, `README.md`, `frontend/package.json`; existing Python/Node environments successfully run the application. |
 | 5: production deployment/security | Partially implemented | Loopback startup, CORS, roles and bounded uploads exist. No verified TLS/reverse proxy, container/cloud deployment, penetration testing, tenant isolation or managed retention/encryption. No production deployment claim. |
 
 Paths in the table are under `src/fraudshift/` unless otherwise qualified.

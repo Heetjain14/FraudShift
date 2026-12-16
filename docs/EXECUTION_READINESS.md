@@ -183,7 +183,9 @@ same-timestamp corruption, fresh payload hashing on every reuse, incomplete outp
 wrong-plan rejection, scratch promotion collision and zero benchmark model training.
 The frozen 4 GiB/5 GiB thresholds remain unchanged and are still blocking real launch.
 
-See `RESOURCE_OPTIMISATION.md`, `PREPARATION_COMPACT_BENCHMARK_RESULTS.json` and the
-preserved initial `PREPARATION_BENCHMARK_RESULTS.json`. Full IEEE-CIS RSS/runtime,
-repeated full-hash I/O, boundary-only resource enforcement, canonical-cache lifetime
-management and separately approved real-launch integration remain limitations.
+See `RESOURCE_OPTIMISATION.md` for the synthetic data-preparation resource-test
+summary. Raw benchmark receipts are retained locally and are not model-performance
+results; they contain machine-specific paths and are excluded from the public tree.
+Full IEEE-CIS RSS/runtime, repeated full-hash I/O, boundary-only resource
+enforcement, canonical-cache lifetime management and separately approved real-launch
+integration remain limitations.

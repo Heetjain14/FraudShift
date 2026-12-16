@@ -1,4 +1,5 @@
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -56,6 +57,12 @@ def test_new_run_ids_are_valid_and_unique():
     assert len(ids) == 20
     for run_id in ids:
         make_run(run_id).validate()
+
+
+def test_new_run_ids_are_unique_for_concurrent_callers():
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        ids = list(pool.map(lambda _: new_run_id("exp", "concurrent"), range(200)))
+    assert len(ids) == len(set(ids)) == 200
 
 
 def test_resource_monitor_reports_time_and_never_imports_torch():

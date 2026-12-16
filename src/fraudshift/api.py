@@ -22,6 +22,7 @@ if str(PROJECT_ROOT / "src") not in sys.path:
 
 from fraudshift.reporting import load_evaluation_reports
 from fraudshift.scoring import score_frame, score_mlp_frame
+from fraudshift.observability import configure_logging
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_UPLOAD_ROWS = 10_000
@@ -183,6 +184,14 @@ class InferenceService:
             "models": self._status,
         }
 
+    def readiness(self) -> dict[str, Any]:
+        health = self.health()
+        root_ok = self.root.is_dir()
+        ready = root_ok and health['status'] == 'ok'
+        return {'status': 'ready' if ready else 'degraded', 'checks': {
+            'project_root': root_ok, 'model_service': health['status'] == 'ok'},
+            'models': health['models']}
+
     def metadata(self) -> dict[str, Any]:
         self.initialize()
         results = {}
@@ -262,8 +271,10 @@ def create_app(
     credentials: dict | None = None,
     requests_per_minute: int = 120,
 ) -> FastAPI:
+    log_config = configure_logging()
     inference = service or InferenceService(project_root)
     app = FastAPI(title="FraudShift API", version="0.1.0")
+    app.state.log_config = log_config
     origins = [
         origin.strip()
         for origin in os.getenv(
@@ -278,6 +289,17 @@ def create_app(
     @app.get("/api/health")
     def health(current: InferenceService = Depends(get_service)) -> dict[str, Any]:
         return current.health()
+
+    @app.get("/api/readiness")
+    def readiness(current: InferenceService = Depends(get_service)) -> dict[str, Any]:
+        result = current.readiness() if hasattr(current, 'readiness') else {'status': 'ready'}
+        store = getattr(app.state, 'investigation_store', None)
+        if store is not None:
+            result['database'] = store.health()
+            if not result['database'].get('ok'): result['status'] = 'degraded'
+        if result.get('status') != 'ready':
+            raise HTTPException(status_code=503, detail='Service is not ready for requests.')
+        return result
 
     @app.get("/api/models")
     def models(current: InferenceService = Depends(get_service)) -> dict[str, Any]:

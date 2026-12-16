@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudshift.intelligence import distribution_shift, emerging_report, ReferenceAnomalyDetector
+from fraudshift.intelligence import (distribution_shift, emerging_report, ReferenceAnomalyDetector,
+                                     IsolationForestAnomalyDetector, sequential_drift)
+from fraudshift.intelligence import sequential_scenario_metrics
 
 
 def windows():
@@ -69,3 +71,32 @@ def test_small_samples_and_invalid_values_are_explicit():
     assert not distribution_shift(pd.Series([1, 2]), pd.Series([10, 20]))['shift_flag']
     with pytest.raises(ValueError): distribution_shift(pd.Series([1]), pd.Series([np.inf]))
     with pytest.raises(ValueError): ReferenceAnomalyDetector().fit(pd.DataFrame({'amount': [1]}))
+
+
+def test_sequential_shift_and_entity_frequency_are_explicit():
+    stable = sequential_drift(np.zeros(80), threshold=2, min_instances=10)
+    shifted = sequential_drift(np.r_[np.zeros(40), np.ones(40)], threshold=2, min_instances=10)
+    assert not stable['drift_flag'] and shifted['drift_flag']
+    ref, cur = windows(); report = emerging_report(ref, cur)
+    assert report['novelty']['reference_unique_values'] == 1
+    assert report['novelty']['current_unique_values'] == 2
+    assert report['concept_drift']['status'] == 'not_established'
+
+
+def test_isolation_forest_is_independent_or_explicitly_unavailable():
+    ref, cur = windows()
+    detector = IsolationForestAnomalyDetector()
+    try:
+        scores = detector.fit(ref).score(cur)
+    except RuntimeError as error:
+        assert 'unavailable' in str(error)
+    else:
+        assert len(scores) == len(cur) and np.isfinite(scores).all()
+
+
+def test_sequential_scenario_reports_delay_false_alerts_and_consistency():
+    metrics = sequential_scenario_metrics(np.zeros(40), np.r_[np.zeros(20), np.ones(40)],
+                                          change_index=20, repeats=3, threshold=2, min_instances=10)
+    assert metrics['detection_delay'] is not None
+    assert metrics['false_alert_rate'] == 0
+    assert metrics['detection_consistency'] == 1
