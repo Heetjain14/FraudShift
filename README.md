@@ -29,7 +29,7 @@ This integrated approach brings predictive analysis and investigation operations
 
 ## Application Screenshots
 
-<!-- Add screenshots here -->
+[View all FraudShift screenshots](Screenshots/)
 
 ## Intended Applications
 
